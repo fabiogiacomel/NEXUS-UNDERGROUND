@@ -1,0 +1,14 @@
+# --- .gitignore ---
+.env
+.env.local
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+node_modules/
+dist/
+.DS_Store
+*.db
+*.sqlite3
+postgres_data/
+*.log

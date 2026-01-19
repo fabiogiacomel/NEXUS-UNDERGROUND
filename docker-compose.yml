@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # Database Service
+  db:
+    image: postgres:15-alpine
+    container_name: nexus_core_db
+    restart: always
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: nexus_secure_pass
+      POSTGRES_DB: nexus_ops
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - nexus_net
+
+  # Backend Service (FastAPI)
+  backend:
+    build: ./backend
+    container_name: nexus_backend
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app/backend
+      - ./media:/app/media
+    networks:
+      - nexus_net
+
+  # Frontend Service (Vue/Vite)
+  frontend:
+    build: ./frontend
+    container_name: nexus_frontend
+    restart: always
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_TIMEOUT=10000
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app/frontend
+      - /app/frontend/node_modules
+    networks:
+      - nexus_net
+
+volumes:
+  postgres_data:
+
+
+networks:
+  nexus_net:

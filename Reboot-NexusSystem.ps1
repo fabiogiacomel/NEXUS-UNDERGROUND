@@ -1,0 +1,35 @@
+<#
+.SYNOPSIS
+    NEXUS PROTOCOL: SYSTEM REBOOT
+    Orquestra o ciclo de vida do sistema: Shutdown -> Wait -> Start.
+#>
+
+$Host.UI.RawUI.BackgroundColor = "Black"
+$Host.UI.RawUI.ForegroundColor = "Cyan"
+Clear-Host
+
+Write-Host "==========================================" -ForegroundColor Magenta
+Write-Host "      NEXUS: CYCLING POWER SYSTEM         " -ForegroundColor Magenta
+Write-Host "==========================================" -ForegroundColor Magenta
+Write-Host ""
+
+# 1. STOP
+Write-Host "[*] CALLING STOP PROTOCOL..." -ForegroundColor Yellow
+.\Stop-NexusSystem.ps1
+
+# 2. WAIT
+Write-Host ""
+Write-Host "[*] COOLING DOWN (5s)..." -ForegroundColor Cyan
+Start-Sleep -Seconds 5
+
+# 3. START
+Write-Host ""
+Write-Host "[*] INITIATING START SEQUENCER..." -ForegroundColor Green
+try {
+    .\Start-NexusSystem.ps1
+    # O Start-NexusSystem já deve abrir o Terminal, então este script pode terminar.
+}
+catch {
+    Write-Host "[!] ERROR STARTING SYSTEM: $_" -ForegroundColor Red
+    Pause
+}

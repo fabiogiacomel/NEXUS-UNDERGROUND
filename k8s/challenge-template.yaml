@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: target-template
+  namespace: wargames
+  labels:
+    app: wargame-target
+    user: unknown
+spec:
+  containers:
+  - name: vulnerable-app
+    image: nexus/challenge-ftp-overflow:latest
+    ports:
+    - containerPort: 21
+      name: ftp
+    resources:
+      limits:
+        memory: "128Mi"
+        cpu: "200m"

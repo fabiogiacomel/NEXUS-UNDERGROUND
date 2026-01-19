@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nexus-brain
+  namespace: wargames
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nexus-brain
+  template:
+    metadata:
+      labels:
+        app: nexus-brain
+    spec:
+      containers:
+      - name: ollama
+        image: ollama/ollama:latest
+        ports:
+        - containerPort: 11434
+        resources:
+          limits:
+            memory: "8Gi" 
+            cpu: "4"
+        volumeMounts:
+        - mountPath: /root/.ollama
+          name: ollama-storage
+      volumes:
+      - name: ollama-storage
+        hostPath:
+          path: /opt/nexus/ai-models # Folder on notebook to persist models
