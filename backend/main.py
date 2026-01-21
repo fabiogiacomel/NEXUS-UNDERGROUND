@@ -3,7 +3,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware # [NEW] CORS Support
 import socketio
 from backend.engine import NexusEngine
-from backend.app.database import init_db
+from backend.app.database import init_db, SessionLocal
 from backend.seeder import seed_db
 from backend.app.routers import mission_router, auth_router, admin_router
 
@@ -57,15 +57,30 @@ async def status():
     return {"status": "online", "system": "Nexus Core", "architecture": "OPS-STD-v1"}
 
 # Socket.IO Events
+# Socket.IO Events
 @sio.event
 async def connect(sid, environ):
     print(f"Operative connected: {sid}")
-    engine.register_operative(sid, f"Op_{sid[:4]}")
+    # [BRAIN TRANSPLANT] Register Session in DB if needed, or just allow connection.
+    # We can create a temporary operative record here if one doesn't exist.
+    db = SessionLocal()
+    try:
+        from backend.app.models import Operative
+        op = db.query(Operative).filter(Operative.id == sid).first()
+        if not op:
+            op = Operative(id=sid, nickname=f"Op_{sid[:4]}", status="CIVILIAN")
+            db.add(op)
+            db.commit()
+    except Exception as e:
+        print(f"Connect Error: {e}")
+    finally:
+        db.close()
 
 @sio.event
 async def disconnect(sid):
     print(f"Operative disconnected: {sid}")
-    engine.remove_operative(sid)
+    # Stateless: We don't need to remove from memory.
+    # Optional: Log disconnect in DB.
 
 @sio.event
 async def terminal_input(sid, data):
@@ -73,13 +88,34 @@ async def terminal_input(sid, data):
     if not cmd:
         return
     
-    # Process
-    response = await engine.handle_command(sid, cmd)
-    
-    # Send Output
-    await sio.emit('terminal_output', {'lines': response['lines']}, to=sid)
-    
-    # Send Progress Update if check
-    if response.get("phase_update"):
-         await sio.emit('hud_update', {'msg': f"Phase Updated: {response['phase_update']}"}, to=sid)
+    db = SessionLocal()
+    try:
+        from backend.app.models import Operative
+        # Load State
+        op = db.query(Operative).filter(Operative.id == sid).first()
+        if not op:
+             # Should have been created on connect, but safety net:
+             op = Operative(id=sid, nickname=f"Op_{sid[:4]}")
+             db.add(op)
+             db.commit()
+        
+        # Process (Stateless)
+        response = await engine.handle_command(op, cmd, db)
+        
+        # Save State
+        db.commit()
+        
+        # Send Output
+        await sio.emit('terminal_output', {'lines': response['lines']}, to=sid)
+        
+        # Send Progress Update if check
+        if response.get("phase_update"):
+             await sio.emit('hud_update', {'msg': f"Phase Updated: {response['phase_update']}"}, to=sid)
+             
+    except Exception as e:
+        print(f"Socket Error: {e}")
+        db.rollback()
+        await sio.emit('terminal_output', {'lines': [f"KERNEL ERROR: {e}"]}, to=sid)
+    finally:
+        db.close()
 

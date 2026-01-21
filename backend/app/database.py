@@ -4,26 +4,18 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 # 1. Tenta pegar a URL do ambiente (Docker/Prod)
 # 2. Se não existir, assume SQLite local (Debug/Windows)
-DATABASE_URL = os.getenv("DATABASE_URL")
-# raise Exception(f"DEBUG: ENV IS '{DATABASE_URL}'") # Uncomment to debug
-print(f"[DEBUG] ENV DATABASE_URL: '{DATABASE_URL}'")
+# DATABASE_URL = os.getenv("DATABASE_URL")
+# print(f"[DEBUG] ENV DATABASE_URL: '{DATABASE_URL}'")
 
-# [ROBUSTNESS] Ignore default Docker URL if running on Windows Host without Docker networking
-if DATABASE_URL and "nexus_secure_pass" in DATABASE_URL and os.name == 'nt':
-    print("[DEBUG] Ignoring Docker-Default DATABASE_URL on Windows Host -> Switching to SQLite.")
-    DATABASE_URL = None
+# if DATABASE_URL and "nexus_secure_pass" in DATABASE_URL and os.name == 'nt':
+#     print("[DEBUG] Ignoring Docker-Default DATABASE_URL on Windows Host -> Switching to SQLite.")
+#     DATABASE_URL = None
 
-if not DATABASE_URL:
-    # Caminho robusto para o nexus.db na raiz do projeto
-    # Se rodar de 'backend/', sobe um nível. Se rodar da raiz, usa direto.
-    # __file__ gives .../backend/app/database.py
-    # dirname -> .../backend/app
-    # dirname -> .../backend
-    # dirname -> .../ (root)
-    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    db_path = os.path.join(base_dir, "nexus.db")
-    DATABASE_URL = f"sqlite:///{db_path}"
-    print(f"[DEBUG] Using Local SQLite: {DATABASE_URL}")
+# if not DATABASE_URL:
+base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+db_path = os.path.join(base_dir, "nexus.db")
+DATABASE_URL = f"sqlite:///{db_path}"
+print(f"[DEBUG] FORCED Local SQLite: {DATABASE_URL}")
 
 # Configuração específica para SQLite vs Postgres
 connect_args = {}

@@ -17,9 +17,8 @@ def get_db():
     finally:
         db.close()
 
-# Temporary dependency on Engine for real-time state
-def get_engine():
-    return NexusEngine()
+# Engine removed from Auth - we use DB only for registration.
+# (If we need engine later, import it properly)
 
 @router.post("/handshake")
 async def handshake(data: TokenHandshake):

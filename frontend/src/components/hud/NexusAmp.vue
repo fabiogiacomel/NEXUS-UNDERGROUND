@@ -91,12 +91,17 @@ const { playlist, currentTrack, isPlaying } = storeToRefs(soundEngine)
 
 const ampRef = ref(null)
 
+// [FIX] Temporary static style to prevent setup crash
+const style = ref({ left: '100px', top: '100px' })
+
+/*
 // Values for centered start
 const { style } = useDraggable(ampRef, {
   initialValue: { x: window.innerWidth / 2 - 125, y: window.innerHeight / 2 - 150 },
   preventDefault: true,
   handle: '.amp-header' // Only drag from header
 })
+*/
 
 const togglePlay = () => {
     if (isPlaying.value) {

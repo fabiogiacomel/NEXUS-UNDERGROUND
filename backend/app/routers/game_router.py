@@ -2,7 +2,8 @@ from fastapi import APIRouter, HTTPException, Depends, Body
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 from backend.engine import NexusEngine
-from backend.app.database import SessionLocal
+from backend.app.database import SessionLocal, get_db
+from sqlalchemy.orm import Session
 
 router = APIRouter(
     prefix="/api/v1/game",
@@ -28,37 +29,43 @@ def get_engine():
 @router.post("/command", response_model=CommandResponse)
 async def execute_command(
     data: CommandRequest, 
-    engine: NexusEngine = Depends(get_engine)
-    # User auth could be injected here via Depends(get_current_user)
+    engine: NexusEngine = Depends(get_engine),
+    db: Session = Depends(get_db) # [BRAIN TRANSPLANT] Inject DB Session
 ):
     """
     Executes a terminal command via REST API (Headless Mode).
-    This acts as a bridge to the main NexusEngine.
+    State is now fully persistent in DB.
     """
+    # 1. Resolve Identity
+    # In a real scenario, jwt -> user_id
+    # For now, we look for a "REST_API_USER" or use the one provided in context/headers?
+    # Let's assume we use a fixed ID for the API testing or fallback.
+    # To make 'debug_suite.py' work (which doesn't send auth headers yet), we mock it.
     
-    # We need a Session ID for the engine to track state (Karma, etc.)
-    # For now, we use a generic "Headless_User" or derive from Auth token if available.
-    # In a real scenario, we'd extract the user ID from the JWT.
-    # Let's assume the frontend sends a 'session_id' in headers or we mock it.
-    # For simplicity in this protocol, we'll use a fixed ID for the API user 
-    # OR we can ask the client to send it.
-    
-    # IMPROVEMENT: Add session_id to Request if not authenticated
-    # But for now, let's use a "REST_OPERATIVE" unique ID or hash of IP.
-    sid = "REST_API_USER" # Simplified for this specific user request
+    sid = "REST_API_USER"
     
     try:
-        # Ensure Op is registered
-        if sid not in engine.active_operatives:
-            engine.register_operative(sid, "Ghost_Wired", "00:00:00:00", "127.0.0.1")
-            
-        # Inject Mission Context if needed (The Engine usually tracks active mission per User, 
-        # but currently Engine has GLOBAL active_mission for simplicity. 
-        # TODO: checking engine.py... yes, self.active_mission is global.
-        # This is fine for single-player dev mode.)
+        # 2. Load Operative State from DB
+        from backend.app.models import Operative
+        op = db.query(Operative).filter(Operative.id == sid).first()
         
-        # Execute
-        result = await engine.handle_command(sid, data.command)
+        if not op:
+            # Auto-Register for REST Logic (similar to Register Router but simplified)
+            # This creates the persistence record.
+            print(f"[GAME] Auto-Registering {sid}...")
+            op = Operative(id=sid, nickname="Ghost_Wired", mac_address="00:00:00:00:REST", ip_address="127.0.0.1")
+            db.add(op)
+            db.commit()
+            db.refresh(op)
+            
+        # 3. Execute Command in Engine (Stateless)
+        # Pass the ORM object 'op' and the 'db' session for logging.
+        result = await engine.handle_command(op, data.command, db)
+        
+        # 4. Persistence
+        # Engine modifies 'op' (karma, task_state) and adds logs to 'db'.
+        # We must commit to save changes.
+        db.commit()
         
         return CommandResponse(
             output_lines=result.get("lines", []),
@@ -67,6 +74,7 @@ async def execute_command(
         
     except Exception as e:
         print(f"[GAME API ERROR] {e}")
+        db.rollback()
         return CommandResponse(
             output_lines=[f"KERNEL PANIC: {str(e)}"],
             success=False

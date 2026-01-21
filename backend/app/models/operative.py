@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Enum, DateTime
+from sqlalchemy import Column, String, Integer, Enum, DateTime, JSON
 from sqlalchemy.orm import relationship
 from datetime import datetime
 import uuid
@@ -29,6 +29,7 @@ class Operative(Base):
     karma_score = Column(Integer, default=100)
     status = Column(String, default="ACTIVE") # ACTIVE, SHADOW_BANNED, REDEMPTION
     current_story_node = Column(String, nullable=True) # ID do StoryNode visual
+    current_task_state = Column(JSON, default={}) # [BRAIN TRANSPLANT] Persistent Mission State
     
     # Telemetria
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -46,8 +47,19 @@ class Operative(Base):
         # Auto-Status Update
         if self.karma_score < 30:
             self.status = "REDEMPTION"
+            self.alignment = Alignment.CHAOTIC.value
         elif self.karma_score >= 50 and self.status == "REDEMPTION":
             self.status = "ACTIVE"
+            self.alignment = Alignment.NEUTRAL.value
+            
+        # Standard Alignment Drift
+        if self.karma_score >= 80:
+            self.alignment = Alignment.LAWFUL.value
+        elif self.karma_score <= 20:
+            self.alignment = Alignment.CHAOTIC.value
+        else:
+             if self.status != "REDEMPTION":
+                 self.alignment = Alignment.NEUTRAL.value
         
     @property
     def global_score(self):

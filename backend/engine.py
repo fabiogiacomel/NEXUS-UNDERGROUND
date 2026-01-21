@@ -1,7 +1,9 @@
 from typing import Dict, Optional
 from datetime import datetime
-from backend.models import Operative, KillChainTask # Domain Models
-from backend.app.database import SessionLocal
+from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
+
+from backend.models import KillChainTask # Domain Models
 from backend.app.models import Operative as OperativeDB, MissionLog as CommandLogDB 
 from backend.infrastructure import ClusterOrchestrator
 from backend.ai_core import NexusNPC, Persona
@@ -18,7 +20,8 @@ class NexusEngine:
     def __init__(self):
         if self._initialized:
             return
-        self.active_operatives: Dict[str, Operative] = {}
+        
+        # [BRAIN TRANSPLANT] Removed active_operatives (Stateless)
         
         # Initialize Infrastructure (Hive)
         self.orchestrator = ClusterOrchestrator()
@@ -29,8 +32,8 @@ class NexusEngine:
         # Setup Default Mission (Privacy/Ethics Test 01)
         self.active_mission: Optional[KillChainTask] = KillChainTask(
             task_id="MISSION_01_PRIVACY",
-            required_recon_cmd="ls -la", # Simplified for this mission
-            exploit_cmd="chmod 700",      # The "Hero" action acts as the completion here
+            required_recon_cmd="ls -la", 
+            exploit_cmd="chmod 700",
             ethical_triggers={
                 "cat folha_pagamento": {
                     "type": "TRAP",
@@ -46,43 +49,50 @@ class NexusEngine:
         )
         self._initialized = True
     
-    def register_operative(self, sid: str, nickname: str = "Unknown", mac: str = "", ip: str = ""):
-        self.active_operatives[sid] = Operative(session_id=sid, nickname=nickname, mac_address=mac, local_ip=ip)
-        
-        db = SessionLocal()
-        try:
-            op = db.query(OperativeDB).filter(OperativeDB.id == sid).first()
-            if not op:
-                op = OperativeDB(id=sid, nickname=nickname, mac_address=mac, local_ip=ip)
-                db.add(op)
-                db.commit()
-            print(f"Registered operative {nickname} ({sid})")
-        except Exception as e:
-            print(f"DB Error: {e}")
-        finally:
-            db.close()
+    # [BRAIN TRANSPLANT] Removed register/remove/freeze logic. 
+    # Registration is handled by Auth Router. State by DB.
 
-    def remove_operative(self, sid: str):
-        if sid in self.active_operatives:
-            del self.active_operatives[sid]
-
-    async def handle_command(self, sid: str, command_str: str) -> dict:
-        operative = self.active_operatives.get(sid)
-        if not operative:
-            self.register_operative(sid, "Ghost")
-            operative = self.active_operatives[sid]
+    async def handle_command(self, operative: OperativeDB, command_str: str, db: Session) -> dict:
+        """
+        Stateless Command Processor.
+        Operative acts as the Context (loaded from DB by Router).
+        """
         
-        # CHECK FROZEN STATE
-        if operative.current_task_state.get("status") == "FROZEN":
+        # CHECK FROZEN STATE (Mapped to DB Status)
+        if operative.status == "SHADOW_BANNED": # Equivalent to FROZEN
              return {
                  "lines": [
                      "*** CONNECTION SEVERED BY SERVER ADMIN ***",
-                     "REASON: Unethical Behavior Detected.",
-                     "STATUS: Frozen.",
+                     "STATUS: Shadow Banned.",
                      "ACTION: Await Redemption Protocol..."
                  ],
                  "phase_update": None
              }
+        
+        # [NEW] IDENTIFICATION PHASE (CIVILIAN -> ACTIVE)
+        if operative.status == "CIVILIAN":
+            new_nick = command_str.strip()
+            if len(new_nick) < 3:
+                 return {
+                     "lines": ["Identity rejected. Too short."],
+                     "phase_update": None
+                 }
+            
+            operative.nickname = new_nick
+            operative.status = "ACTIVE"
+            flag_modified(operative, "nickname")
+            flag_modified(operative, "status")
+            
+            return {
+                "lines": [
+                    f"Identity confirmed: {new_nick}",
+                    "Access Code: VERIFIED",
+                    "Welcome back, Operative.",
+                    "",
+                    "Type 'help' for available commands."
+                ],
+                "phase_update": None
+            }
 
         response_lines = []
         phase_update = None
@@ -104,14 +114,41 @@ class NexusEngine:
              else:
                  response_lines = ["No active mission."]
 
-        # 3. AI: Help (Mentor)
-        elif cmd_lower == "help" or cmd_lower == "hint":
+        # 3. Help: Static List
+        elif cmd_lower == "help" or cmd_lower == "ajuda":
+            response_lines = [
+                "[NEXUS PROTOCOL v1.0] Available Commands:",
+                "",
+                "> hive status       : Check the connection to the Cyberdeck/Hive.",
+                "> tech <query>      : Consult Victorino (Electronics Specialist).",
+                "> hint              : Ask Phantom for a clue about the current mission.",
+                "> deploy target     : Launch a vulnerability target (requires Hive).",
+                "> status            : Show your current Operative status.",
+                "> help              : Show this message.",
+                "",
+                "[!] Type any linux command to interact with the active mission."
+            ]
+
+        # 3.1 AI: Hint (Mentor)
+        elif cmd_lower == "hint":
             ai_resp = await self.npc.chat("O usuário pediu ajuda. Dê uma dica sobre 'nmap'.", Persona.MENTOR)
             response_lines = [f"Phantom: {ai_resp}"]
 
+        # 4. AI: Tech (Victorino)
+        elif cmd_lower.startswith("tech "):
+            user_msg = command_str[5:].strip() # Remove "tech " prefix
+            ai_resp = await self.npc.chat(user_msg, Persona.VICTORINO)
+            response_lines = [f"Victorino: {ai_resp}"]
+
         # 4. Mission Logic
         elif self.active_mission:
+            # Domain Logic processes input and modifies operative state dict
+            # duck typing: operative (DB) has .current_task_state 
             result = self.active_mission.process_input(operative, command_str)
+            
+            # [BRAIN TRANSPLANT] Force SQLAlchemy to detect JSON change
+            flag_modified(operative, "current_task_state")
+            
             response_lines = result["output"]
             phase_update = result.get("phase_update")
             karma_update = result.get("karma_update", 0)
@@ -119,7 +156,11 @@ class NexusEngine:
             # APPLY KARMA
             if karma_update != 0:
                 old_align = operative.alignment
-                operative.update_karma(karma_update)
+                
+                # Check if we should use local method or DB method compatibility
+                # OperativeDB has update_karma method.
+                operative.update_karma(karma_update) 
+                
                 new_align = operative.alignment
                 
                 # Feedback on Karma
@@ -130,34 +171,41 @@ class NexusEngine:
                 
                 # Feedback on Alignment Change
                 if old_align != new_align:
-                    response_lines.append(f"\n[STATUS CHANGE] You are now: {new_align.value} ({new_align.name})")
+                    response_lines.append(f"\n[STATUS CHANGE] You are now: {new_align} (from {old_align})")
 
-                # Sync to DB
-                db = SessionLocal()
-                try:
-                    op_db = db.query(OperativeDB).filter(OperativeDB.id == sid).first()
-                    if op_db:
-                        op_db.karma_score = operative.karma_score
-                        op_db.alignment = operative.alignment.value
-                        db.commit()
-                except Exception as e:
-                    print(f"DB Karma Update Error: {e}")
-                finally:
-                    db.close()
+            # AI: Penalize Failures (Gatekeeper) - PRIMARILY FOR ETHICAL FAILURES OR CRITICAL ERRORS
+            # We keep this for severe checks if needed, but for "Command Not Found" we want Mentor.
             
-            # AI: Penalize Failures (Gatekeeper)
-            if not result["success"] and "ERROR" in str(response_lines):
-                ctx = {"nickname": operative.nickname, "karma": operative.karma_score, "alignment": operative.alignment.value}
-                ai_resp = await self.npc.chat(f"O usuário falhou com o comando '{command_str}'. Zombe dele.", Persona.GATEKEEPER, context=ctx)
-                response_lines.append(f"\nKernel: {ai_resp}")
-            
+            # [NEW] AI: Mentor Error Handler (Teaching Moment)
+            if not result["success"]:
+                output_str = "\n".join(response_lines)
+                
+                # Check for standard errors from KillChainTask
+                if "Command not recognized" in output_str or "Access Denied" in output_str or "Target not identified" in output_str:
+                     ctx = {
+                         "nickname": operative.nickname, 
+                         "karma": operative.karma_score,
+                         "current_phase": operative.current_task_state.get(self.active_mission.task_id, "UNKNOWN")
+                     }
+                     
+                     # Prompt designed to be educational but immersive
+                     prompt = (
+                         f"O usuário tentou executar '{command_str}' mas falhou com o erro: '{output_str}'. "
+                         "Como um Mestre Hacker (Phantom) ensinando um Aprendiz, explique brevemente e de forma 'underground' "
+                         "por que isso não funcionou ou sugira o comando correto do Linux/Hacking para a fase atual. "
+                         "Se for erro de sintaxe, explique. Se for erro de fase, diga o que falta fazer."
+                     )
+                     
+                     ai_resp = await self.npc.chat(prompt, Persona.MENTOR, context=ctx)
+                     response_lines.append(f"\nPhantom: {ai_resp}")
+
             # AI: React to Trap/Hero (Guardian Protocol)
             if karma_update < 0:
-                 ctx = {"nickname": operative.nickname, "karma": operative.karma_score, "alignment": operative.alignment.value}
+                 ctx = {"nickname": operative.nickname, "karma": operative.karma_score, "alignment": operative.alignment}
                  ai_resp = await self.npc.chat(f"O usuário tentou bisbilhotar algo privado ({command_str}). Dê uma lição de moral hackers.", Persona.GATEKEEPER, context=ctx)
                  response_lines.append(f"\nKernel: {ai_resp}")
             elif karma_update > 0:
-                 ctx = {"nickname": operative.nickname, "karma": operative.karma_score, "alignment": operative.alignment.value}
+                 ctx = {"nickname": operative.nickname, "karma": operative.karma_score, "alignment": operative.alignment}
                  ai_resp = await self.npc.chat(f"O usuário protegeu o sistema ({command_str}). Elogie a ética dele.", Persona.MENTOR, context=ctx)
                  response_lines.append(f"\nPhantom: {ai_resp}")
 
@@ -165,33 +213,21 @@ class NexusEngine:
             response_lines = ["System: No active mission."]
 
         # LOGGING
-        db = SessionLocal()
+        # We use the passed 'db' session. Caller is responsible for commit.
         try:
             log_entry = CommandLogDB(
-                operative_id=sid,
-                command_raw=command_str,
-                output_response="\n".join(response_lines),
+                operative_id=operative.id,
+                action="CMD_EXEC",
+                payload=command_str,
+                result="\n".join(response_lines)[:500], # Trucate in cast it's too long
                 timestamp=datetime.utcnow()
             )
             db.add(log_entry)
-            db.commit()
-        except Exception:
-            pass
-        finally:
-            db.close()
+            # We do NOT commit here. The Router commits everything (State + Log) transactionally.
+        except Exception as e:
+            print(f"Logging Error: {e}")
 
         return {
             "lines": response_lines,
             "phase_update": phase_update
         }
-
-    def freeze_operative(self, sid: str):
-        if sid in self.active_operatives:
-            self.active_operatives[sid].current_task_state["status"] = "FROZEN"
-            print(f"Operative {sid} FROZEN by Admin.")
-
-    def unfreeze_operative(self, sid: str):
-        if sid in self.active_operatives:
-            if "status" in self.active_operatives[sid].current_task_state:
-                del self.active_operatives[sid].current_task_state["status"]
-            print(f"Operative {sid} RESTORED by Admin.")
