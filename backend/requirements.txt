@@ -2,9 +2,15 @@ fastapi
 uvicorn
 sqlalchemy
 psycopg2-binary
+pgvector
+alembic
 pydantic
 requests
 qrcode
 pillow
 openai
 ollama
+EbookLib>=0.17.1
+beautifulsoup4>=4.12.0
+python-socketio
+kubernetes

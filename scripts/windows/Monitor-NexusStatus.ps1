@@ -34,6 +34,8 @@ Show-Status -Name "NEXUS CORE (API)" -Port 8000
 $fe_status = "OFFLINE"
 $fe_color = "Red"
 $tcp_fe = Get-NetTCPConnection -LocalPort 5173 -ErrorAction SilentlyContinue
+if (-not $tcp_fe) { $tcp_fe = Get-NetTCPConnection -LocalPort 5174 -ErrorAction SilentlyContinue }
+
 if ($tcp_fe -and $tcp_fe.State -eq 'Listen') {
     $fe_status = "ONLINE"
     $fe_color = "Green"
@@ -49,7 +51,7 @@ Show-Status -Name "AI BRAIN (OLLAMA)" -Port 11434
 # 4. Database Check (File Existence)
 $dbMsg = "MISSING"
 $dbColor = "Red"
-if (Test-Path "backend/nexus.db") {
+if (Test-Path "nexus.db") {
     $dbMsg = "FOUND"
     $dbColor = "Green"
 }

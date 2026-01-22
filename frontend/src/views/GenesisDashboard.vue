@@ -12,6 +12,10 @@
         </header>
 
         <div class="main-panel">
+            <div class="library-link" @click="$router.push('/library')">
+                LIBRARY
+            </div>
+            
             <div class="qr-section">
                 <h3>SECURE UPLINK</h3>
                 <img src="http://localhost:8000/api/genesis/qrcode" alt="QR Code" class="qr-code" />
@@ -121,6 +125,25 @@ header {
     display: flex;
     flex: 1;
     gap: 4rem;
+}
+
+.library-link {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    background: #001100;
+    border: 1px solid #0f0;
+    color: #0f0;
+    padding: 1rem;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 5px;
+    transition: all 0.3s;
+    text-align: center;
+}
+.library-link:hover {
+    background: #0f0;
+    color: #000;
+    box-shadow: 0 0 10px #0f0;
 }
 
 .qr-section {

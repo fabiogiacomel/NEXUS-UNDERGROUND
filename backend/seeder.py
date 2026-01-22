@@ -135,11 +135,12 @@ def seed_db():
                 Task(
                     id="task_01_1",
                     mission_id="op_fronteira",
-                    title="The Ping",
+                    title="Acquire Knowledge",
                     order=1,
                     kill_chain_config=json.dumps({
                         "kill_chain": [
-                            {"phase": "RECON", "cmd": "ping 8.8.8.8", "hint": "Check outside connectivity."}
+                            {"phase": "RECON", "cmd": "nexus.library.list()", "hint": "Consult the Archives."},
+                            {"phase": "EXPLOIT", "cmd": "download linux_manual", "hint": "Obtain the Field Manual."}
                         ]
                     })
                 ),
@@ -150,8 +151,8 @@ def seed_db():
                     order=2,
                     kill_chain_config=json.dumps({
                         "kill_chain": [
-                            {"phase": "RECON", "cmd": "ls -la", "hint": "List hidden assets."},
-                            {"phase": "EXPLOIT", "cmd": "cd /warehouse", "hint": "Enter the storage."}
+                            {"phase": "RECON", "cmd": "ls -la", "hint": "Use the command from Chapter 1 (Vision)."},
+                            {"phase": "EXPLOIT", "cmd": "cd warehouse", "hint": "Use the command from Chapter 2 (Movement)."}
                         ]
                     })
                 ),
@@ -162,8 +163,8 @@ def seed_db():
                     order=3,
                     kill_chain_config=json.dumps({
                         "kill_chain": [
-                            {"phase": "RECON", "cmd": "ls -l gate.key", "hint": "Check permissions."},
-                            {"phase": "EXPLOIT", "cmd": "chmod 400 gate.key", "hint": "Secure the key."}
+                            {"phase": "RECON", "cmd": "ls -l gate.key", "hint": "Check who holds the key."},
+                            {"phase": "EXPLOIT", "cmd": "chmod 400 gate.key", "hint": "Use command from Chapter 3 (Control) to lock it down."}
                         ]
                     })
                 )

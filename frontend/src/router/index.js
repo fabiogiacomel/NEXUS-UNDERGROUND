@@ -1,14 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import Terminal from '../components/Terminal.vue'
+import NexusRoot from '../views/NexusRoot.vue'
 import ShadowDashboard from '../views/ShadowDashboard.vue'
 import Uplink from '../views/Uplink.vue'
 import GenesisDashboard from '../views/GenesisDashboard.vue'
+import Library from '../views/Library.vue'
 
 const routes = [
   {
     path: '/',
     name: 'Home',
-    component: Terminal
+    component: NexusRoot
   },
   {
     path: '/shadow-ops',
@@ -26,6 +27,11 @@ const routes = [
     component: GenesisDashboard
   },
   {
+    path: '/library',
+    name: 'Library',
+    component: Library
+  },
+  {
     path: '/central-command',
     name: 'CentralCommand',
     component: () => import('../views/CentralCommand.vue')
@@ -34,6 +40,11 @@ const routes = [
     path: '/mission/:id',
     name: 'MissionView',
     component: () => import('../views/MissionView.vue')
+  },
+  {
+    path: '/grimoire/:id',
+    name: 'Grimoire',
+    component: () => import('../views/Grimoire.vue')
   }
 ]
 

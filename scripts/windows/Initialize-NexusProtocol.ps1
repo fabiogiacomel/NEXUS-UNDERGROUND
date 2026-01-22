@@ -108,7 +108,8 @@ catch {
 # --- FASE 3: ESTRUTURA DO PROJETO (SCAFFOLDING) ---
 Write-NexusLog "CONSTRUCTING FILESYSTEM..." "SYSTEM"
 
-$BasePath = "C:\Nexus-Underground"
+$ScriptDir = Split-Path $MyInvocation.MyCommand.Path
+$BasePath = (Get-Item $ScriptDir).Parent.Parent.FullName
 $Structure = @(
     "$BasePath\backend-core\app\modules",
     "$BasePath\frontend-uplink\src\components",

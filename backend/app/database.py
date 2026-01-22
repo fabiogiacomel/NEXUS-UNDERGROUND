@@ -4,23 +4,20 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 # 1. Tenta pegar a URL do ambiente (Docker/Prod)
 # 2. Se não existir, assume SQLite local (Debug/Windows)
-# DATABASE_URL = os.getenv("DATABASE_URL")
-# print(f"[DEBUG] ENV DATABASE_URL: '{DATABASE_URL}'")
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-# if DATABASE_URL and "nexus_secure_pass" in DATABASE_URL and os.name == 'nt':
-#     print("[DEBUG] Ignoring Docker-Default DATABASE_URL on Windows Host -> Switching to SQLite.")
-#     DATABASE_URL = None
+if not DATABASE_URL:
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    db_path = os.path.join(base_dir, "nexus.db")
+    DATABASE_URL = f"sqlite:///{db_path}"
+    print(f"[DEBUG] Local SQLite Fallback: {DATABASE_URL}")
 
-# if not DATABASE_URL:
-base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-db_path = os.path.join(base_dir, "nexus.db")
-DATABASE_URL = f"sqlite:///{db_path}"
-print(f"[DEBUG] FORCED Local SQLite: {DATABASE_URL}")
-
-# Configuração específica para SQLite vs Postgres
 connect_args = {}
 if "sqlite" in DATABASE_URL:
     connect_args = {"check_same_thread": False}
+else:
+    # Postgres Optimizations could go here
+    print(f"[DEBUG] Connecting to PostgreSQL: {DATABASE_URL}")
 
 engine = create_engine(
     DATABASE_URL, 
@@ -41,7 +38,7 @@ def get_db():
 
 def init_db():
     # Import models here to ensure they are registered with Base
-    from backend.app.models import Operative, Mission, Task, MissionLog, Unit, StoryNode, StoryProgress, KarmaLog
+    from backend.app.models import Operative, Mission, Task, MissionLog, Unit, StoryNode, StoryProgress, KarmaLog, Artifact, Persona, NeuralLog
     # Note: Ensure all models are imported so Alembic/SQLAlchemy knows about them
     # from backend.app.models.media import MediaTrack # (If this exists)
     try:

@@ -23,6 +23,8 @@ const focusTerminal = () => {
     if (term) term.focus()
 }
 
+const emit = defineEmits(['command'])
+
 onMounted(() => {
   term = new Terminal({
     cursorBlink: true,
@@ -87,10 +89,13 @@ onMounted(() => {
         const cmd = commandBuffer.trim()
         
         if (cmd) {
-             // 1. Send to Backend
+             // 1. Emit to Parent (for Client-side Logic)
+             emit('command', cmd)
+
+             // 2. Send to Backend
              socket.emit('terminal_input', { cmd: cmd })
              
-             // 2. Add to History
+             // 3. Add to History
              // Avoid duplicates at the end? (Optional)
              if (commandHistory.value[commandHistory.value.length - 1] !== cmd) {
                  commandHistory.value.push(cmd)

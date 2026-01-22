@@ -14,7 +14,8 @@
 *   **Admin Access:** No auth required for local Shadow Ops/Central Command (yet).
 
 ### 🚀 Quick Start
-1.  Run `Start-NexusSystem.ps1`
+### 🚀 Quick Start
+1.  Run `scripts/windows/Start-NexusSystem.ps1`
 2.  Open **Central Command** on the Projector.
 3.  Create a Unit (e.g., "Alpha") in the **Conductor Panel**.
 4.  Generate QR Code.
@@ -32,4 +33,5 @@
 ## 📂 DIRECTORY STRUCTURE
 *   `/backend` - API and Game Logic
 *   `/frontend` - Vue Application
+*   `/scripts` - Installation & Maintenance Scripts (Windows/Linux/Mac)
 *   `/k8s` - Kubernetes Manifests (The Hive)

@@ -15,7 +15,7 @@ Write-Host ""
 
 # 1. STOP
 Write-Host "[*] CALLING STOP PROTOCOL..." -ForegroundColor Yellow
-.\Stop-NexusSystem.ps1
+& "$PSScriptRoot\Stop-NexusSystem.ps1"
 
 # 2. WAIT
 Write-Host ""
@@ -26,7 +26,7 @@ Start-Sleep -Seconds 5
 Write-Host ""
 Write-Host "[*] INITIATING START SEQUENCER..." -ForegroundColor Green
 try {
-    .\Start-NexusSystem.ps1
+    & "$PSScriptRoot\Start-NexusSystem.ps1"
     # O Start-NexusSystem já deve abrir o Terminal, então este script pode terminar.
 }
 catch {

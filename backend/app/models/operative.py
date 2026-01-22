@@ -10,11 +10,17 @@ class Alignment(str, PyEnum):
     CHAOTIC = "CRACKER"   # Bloqueado/Penalizado
     LAWFUL = "HACKER"     # Acesso Root
 
+class Role(str, PyEnum):
+    OPERATIVE = "OPERATIVE" # Reader / Player
+    CREATOR = "CREATOR"     # Author
+    OVERSEER = "OVERSEER"   # Admin
+
 class Operative(Base):
     __tablename__ = "operatives"
 
     # Identificação Única e Imutável
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    role = Column(String, default=Role.OPERATIVE.value) # [NEW] Identity Protocol
     nickname = Column(String, unique=True, index=True)
     mac_address = Column(String, unique=True) # Fingerprint do dispositivo
     ip_address = Column(String, nullable=True) # Last known IP

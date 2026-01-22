@@ -36,7 +36,8 @@ foreach ($process in $Targets) {
 
 # 3. CLEANUP (TEMPORÁRIOS APENAS)
 Write-NexusLog "CLEANING CACHE..." "WARN"
-$RootPath = "C:\Users\fabio\Documents\NexusUndergroud"
+$ScriptDir = Split-Path $MyInvocation.MyCommand.Path
+$RootPath = (Get-Item $ScriptDir).Parent.Parent.FullName
 
 # Remove __pycache__ recursivamente
 Get-ChildItem -Path $RootPath -Recurse -Filter "__pycache__" -Directory -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue

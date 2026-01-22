@@ -36,6 +36,8 @@ from backend.app.routers import media_router
 app.include_router(media_router.router)
 from backend.app.routers import game_router
 app.include_router(game_router.router)
+from backend.app.routers import library_router
+app.include_router(library_router.router)
 
 # [NEW] Media Server (The Vault)
 # Serves video (Sora/Veo) and audio (Suno/ElevenLabs) from local volume
