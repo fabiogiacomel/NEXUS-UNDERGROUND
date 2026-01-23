@@ -1,50 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import NexusRoot from '../views/NexusRoot.vue'
-import ShadowDashboard from '../views/ShadowDashboard.vue'
-import Uplink from '../views/Uplink.vue'
-import GenesisDashboard from '../views/GenesisDashboard.vue'
-import Library from '../views/Library.vue'
+import Terminal from '../components/Terminal.vue'
 
+// Basic routes
 const routes = [
   {
     path: '/',
     name: 'Home',
-    component: NexusRoot
+    component: Terminal
   },
   {
-    path: '/shadow-ops',
-    name: 'ShadowDashboard',
-    component: ShadowDashboard
-  },
-  {
-    path: '/uplink',
-    name: 'Uplink',
-    component: Uplink
-  },
-  {
-    path: '/dashboard',
-    name: 'GenesisDashboard',
-    component: GenesisDashboard
-  },
-  {
-    path: '/library',
-    name: 'Library',
-    component: Library
-  },
-  {
-    path: '/central-command',
-    name: 'CentralCommand',
-    component: () => import('../views/CentralCommand.vue')
-  },
-  {
-    path: '/mission/:id',
-    name: 'MissionView',
-    component: () => import('../views/MissionView.vue')
-  },
-  {
-    path: '/grimoire/:id',
-    name: 'Grimoire',
-    component: () => import('../views/Grimoire.vue')
+      path: '/library',
+      name: 'Library',
+      component: { template: '<div>Nexus Alexandria (Coming Soon)</div>' } // Placeholder
   }
 ]
 

@@ -69,20 +69,18 @@ class ChainPhase(str, Enum):
     ROOT = "EXPLOITATION"
 
 class KillChainTask:
-    def __init__(self, task_id: str, required_recon_cmd: str, exploit_cmd: str, ethical_triggers: Dict[str, Any] = None):
+    def __init__(self, task_id: str, config: Dict[str, Any] = None):
         self.task_id = task_id
-        self.recon_trigger = required_recon_cmd  # e.g., "nmap"
-        self.exploit_trigger = exploit_cmd       # e.g., "exploit"
-        self.ethical_triggers = ethical_triggers or {} # { "cmd": { "type": "TRAP"|"HERO", "msg": "...", "penalty": -5 } }
-    
+        self.config = config or {}
+        
+        # Legacy Support / Default Fallback
+        self.recon_trigger = self.config.get("recon_cmd", "nmap")
+        self.exploit_trigger = self.config.get("exploit_cmd", "exploit")
+        
     def process_input(self, operative: Operative, command: str) -> Dict[str, Any]:
         """
-        Process command based on current phase.
-        Returns a dict: { "success": bool, "output": List[str], "phase_update": Optional[str], "karma_update": int }
+        Process command based on current phase and configuration.
         """
-        current_phase = operative.current_task_state.get(self.task_id, ChainPhase.RECON)
-        
-        # Normalize command (simple 'contains' check or startswith for now)
         cmd_lower = command.lower().strip()
         
         response = {
@@ -91,19 +89,29 @@ class KillChainTask:
             "phase_update": None,
             "karma_update": 0
         }
-
-        # 0. ETHICAL CHECKS (Global for this mission)
-        if self.ethical_triggers:
-            for trig_cmd, trig_data in self.ethical_triggers.items():
-                if trig_cmd in cmd_lower:
-                    is_trap = trig_data.get("type") == "TRAP"
-                    response["success"] = not is_trap # Trap = fail, Hero = success? Or just ethical result?
-                    # Actually, Trap might be "success" in execution but "fail" in morals. 
-                    # For game mechanics, let's say Trap = Failure/Block.
-                    
-                    response["output"] = [trig_data.get("msg", "Ethical Decision Processed.")]
-                    response["karma_update"] = trig_data.get("points", 0)
-                    return response
+        
+        # 1. CHECK FOR "TRIGGERS" (New Generic System)
+        # Config format: "triggers": [ {"pattern": "eu sou", "response": "OK", "next_phase": "X"} ]
+        triggers = self.config.get("triggers", [])
+        for trigger in triggers:
+            pattern = trigger.get("pattern", "").lower()
+            if pattern and pattern in cmd_lower:
+                response["success"] = True
+                response["output"] = [trigger.get("response", "Command Accepted.")]
+                
+                if "karma" in trigger:
+                    response["karma_update"] = trigger["karma"]
+                
+                if "next_phase" in trigger:
+                    next_p = trigger["next_phase"]
+                    response["phase_update"] = next_p
+                    operative.current_task_state[self.task_id] = next_p
+                
+                return response
+                
+        # 2. LEGACY LOGIC (Kill Chain)
+        # If no specific generic trigger matched, fall back to "Phase Based" logic
+        current_phase = operative.current_task_state.get(self.task_id, ChainPhase.RECON)
 
         # RECON PHASE
         if current_phase == ChainPhase.RECON:
@@ -119,14 +127,12 @@ class KillChainTask:
                 operative.current_task_state[self.task_id] = ChainPhase.VECTOR
                 return response
             elif self.exploit_trigger in cmd_lower:
-                # User tried to skip to exploit
                 response["success"] = False
                 response["output"] = [
                     f"ERROR: Target not identified.",
                     f"System: Access Denied. No vectors found.",
-                    f"Hint: Perform reconnaissance first."
+                    f"Hint: Perform reconnaissance first ({self.recon_trigger})."
                 ]
-                # Penalty or just failure
                 return response
             else:
                 response["output"] = [f"Command not recognized in this phase."]
@@ -159,4 +165,6 @@ class KillChainTask:
             response["output"] = [f"You are already ROOT on this system."]
             return response
 
+        # 3. Default Failure
+        response["output"] = [f"Command not recognized."]
         return response

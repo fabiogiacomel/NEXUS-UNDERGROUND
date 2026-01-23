@@ -38,15 +38,24 @@ Para que o sistema funcione e a plateia possa conectar, o ambiente deve estar co
         *   `SCANNING...` (O sistema vê eles)
         *   `VERIFIED` (O sistema os aceita)
 
-## Fase 3: A Transferência de Conhecimento (The Grimoire)
-*   **Conceito**: Informação descentralizada.
-*   **Ação**: Navegue para a **Biblioteca** (Link lateral esquerdo).
-*   **Narrativa**: *"Eles tentam bloquear o acesso. Nós construímos nossos próprios arquivos."*
+## Fase 3: O Cyberdeck (The Terminal)
+*   **Conceito**: Interface direta com o Núcleo. "A linha de comando é a varinha mágica do século 21."
+*   **Ação**: Clique na janela do Terminal.
+*   **Demonstração Rápida**:
+    1.  **`help`**: Mostre a lista de comandos.
+    2.  **`clear`** ou **`cls`**: Mostre a limpeza rápida (Client-side).
+    3.  **`hint`**: Peça uma dica ao **Phantom** (AI). *("Veja a IA respondendo em tempo real")*.
+    4.  **`tech [pergunta]`**: Pergunte algo técnico ao **Victorino**. Ex: `tech Como funciona a criptografia quântica?`
+    5.  **Story Mode**: Digite livremente (Ex: `explorar a rede`) e mostre a narrativa se desenrolando. Use **Enter** vazio para continuar o diálogo.
+
+## Fase 4: O Arquivo (Nexus Alexandria)
+*   **Conceito**: Conhecimento Visual. Não é uma lista de arquivos, é um lugar.
+*   **Ação**: Abra a **Ghost Backpack** (Ícone flutuante) e clique no **Pergaminho** (Scroll).
 *   **Demonstração**:
-    1.  Mostre os "Livros" disponíveis (Manifesto, Documentação).
-    2.  Clique em `[ READ_DATA ]` no "Manual do Palestrante" (Metalinguagem) ou no "Manifesto".
-    3.  Mostre a fluidez do leitor **Grimoire**. Navegue pelas páginas.
-    4.  Explique que isso não é um PDF estático, é renderização viva de conhecimento (`epubjs`).
+    1.  **Mapa Imersivo**: Mostre o mapa antigo (Alexandria).
+    2.  **Zoom Tríplice**: Clique numa região -> Zoom -> Clique num Livro.
+    3.  **Grimoire Reader**: Abra um livro (Ex: Manifesto). Destaque a textura de papiro e a animação de virar página.
+    4.  Explique que os livros (`EPUB`) são gerados e indexados automaticamente pelo backend.
 
 ## Fase 4: Encerramento (The Mic Drop)
 *   **Ação**: Volte para o Dashboard.
@@ -56,5 +65,6 @@ Para que o sistema funcione e a plateia possa conectar, o ambiente deve estar co
 
 ## Contingências Técnicas
 *   **Falha de Rede**: Se o WebSocket cair, mostre a Biblioteca (funciona via API REST tradicional).
-*   **QR Code não abre**: Tenha o terminal aberto pronto para exibir o link via comando, ou navegue na própria interface para uma página de *fallback*.
+*   **AI Offline**: Se o Ollama demorar, o sistema usará o *Protocolo de Emergência* (Fallback Determinístico). Continue a apresentação, a narrativa se adapta.
+*   **Comandos Lentos**: A IA roda localmente (`Llama 3.1` no Docker). A primeira resposta pode levar ~60s (Cold Boot). Enrole na narrativa enquanto processa.
 *   **Erro no Demo**: Use o erro a seu favor. *"Interferência detectada. O sistema está se defendendo."* (Imersão > Perfeição Técnica).

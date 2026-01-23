@@ -1,5 +1,5 @@
 Write-Host "=== NEXUS DOCKER SYSTEM LAUNCHER ===" -ForegroundColor Cyan
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 
 # Function to check if Docker Daemon is ready
 function Test-DockerDaemon {

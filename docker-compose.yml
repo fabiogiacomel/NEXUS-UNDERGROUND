@@ -26,6 +26,7 @@ services:
       - "8000:8000"
     environment:
       - DATABASE_URL=postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+      - OLLAMA_URL=http://nexus_ollama:11434
     depends_on:
       - db
     volumes:
@@ -53,8 +54,21 @@ services:
     networks:
       - nexus_net
 
+  # Ollama Service (AI Brain)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: nexus_ollama
+    restart: always
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - nexus_net
+
 volumes:
   postgres_data:
+  ollama_data:
 
 
 networks:

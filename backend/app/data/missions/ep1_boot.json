@@ -1,0 +1,31 @@
+{
+  "mission_id": "ep1_boot",
+  "title": "Protocolo de Inicialização",
+  "initial_state": "start_node",
+  "states": {
+    "start_node": {
+      "text": "O terminal pisca com um cursor verde. O sistema principal está offline. Victorino grita no rádio: 'Operativo, inicie o boot agora!'",
+      "type": "interaction",
+      "valid_inputs": {
+        "boot": "boot_process",
+        "iniciar": "boot_process",
+        "start": "boot_process",
+        "help": "hint_node"
+      },
+      "fallback_response": "Comando inválido. O terminal só aceita comandos de sistema. Tente 'boot' ou 'iniciar'."
+    },
+    "hint_node": {
+      "text": "Dica Tática: Tente usar o comando 'boot' ou 'iniciar' para acordar o kernel.",
+      "type": "interaction",
+      "valid_inputs": {
+        "boot": "boot_process",
+        "iniciar": "boot_process"
+      }
+    },
+    "boot_process": {
+      "text": "SYSTEM CHECK... KERNEL LOADING... [OK]. O Nexus está online. Acesso concedido, Operativo.",
+      "type": "end_game",
+      "next_mission": "ep2_network"
+    }
+  }
+}

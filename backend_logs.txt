@@ -1,0 +1,231 @@
+nexus_backend  | /usr/local/lib/python3.9/site-packages/pydantic/_internal/_config.py:383: UserWarning: Valid config keys have changed in V2:
+nexus_backend  | * 'orm_mode' has been renamed to 'from_attributes'
+nexus_backend  |   warnings.warn(message, UserWarning)
+nexus_backend  | INFO:     Started server process [1]
+nexus_backend  | INFO:     Waiting for application startup.
+nexus_backend  | INFO:     Application startup complete.
+nexus_backend  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nexus_backend  | [DEBUG] Connecting to PostgreSQL: postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+nexus_backend  | [DEBUG] Metadata tables: dict_keys(['operatives', 'missions', 'tasks', 'mission_logs', 'karma_logs', 'story_nodes', 'story_progress', 'units', 'artifacts', 'personas', 'neural_logs', 'media_tracks'])
+nexus_backend  | [SEEDER] Content Injection Complete.
+nexus_backend  | Warning: Could not load kube config. Hive Offline.
+nexus_backend  | INFO:     172.21.0.1:36034 - "GET /status HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43726 - "GET /socket.io/?EIO=4&transport=polling&t=1a7c5ks1 HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: bzF9M8dzSS_4e722AAAB
+nexus_backend  | INFO:     172.21.0.3:43732 - "POST /socket.io/?EIO=4&transport=polling&t=1a7cyvqg&sid=AOoDiisVHc-x8z_RAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43750 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=AOoDiisVHc-x8z_RAAAA" [accepted]
+nexus_backend  | INFO:     172.21.0.3:43736 - "GET /socket.io/?EIO=4&transport=polling&t=1a7d1nz4&sid=AOoDiisVHc-x8z_RAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43752 - "GET /socket.io/?EIO=4&transport=polling&t=1a7el15w&sid=AOoDiisVHc-x8z_RAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43760 - "POST /socket.io/?EIO=4&transport=polling&t=1a7emc9q&sid=AOoDiisVHc-x8z_RAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43768 - "GET /api/tracks/ HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43770 - "GET /socket.io/?EIO=4&transport=polling&t=1a7pfus3 HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43796 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=4QvhR2d5QMFBbL6OAAAC" [accepted]
+nexus_backend  | INFO:     172.21.0.3:43788 - "GET /socket.io/?EIO=4&transport=polling&t=1a7rhrg4&sid=4QvhR2d5QMFBbL6OAAAC HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: xuCHsKYBuL43NBYwAAAD
+nexus_backend  | INFO:     172.21.0.3:43784 - "POST /socket.io/?EIO=4&transport=polling&t=1a7rg7yf&sid=4QvhR2d5QMFBbL6OAAAC HTTP/1.1" 200 OK
+nexus_backend  | Socket Error: (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "ix_operatives_nickname"
+nexus_backend  | DETAIL:  Key (nickname)=(fabio) already exists.
+nexus_backend  | 
+nexus_backend  | [SQL: UPDATE operatives SET nickname=%(nickname)s, status=%(status)s WHERE operatives.id = %(operatives_id)s]
+nexus_backend  | [parameters: {'nickname': 'fabio', 'status': 'ACTIVE', 'operatives_id': 'xuCHsKYBuL43NBYwAAAD'}]
+nexus_backend  | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+nexus_backend  | Socket Error: (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "mission_logs_pkey"
+nexus_backend  | DETAIL:  Key (id)=(2) already exists.
+nexus_backend  | 
+nexus_backend  | [SQL: INSERT INTO mission_logs (operative_id, task_id, action, payload, result, timestamp) VALUES (%(operative_id)s, %(task_id)s, %(action)s, %(payload)s, %(result)s, %(timestamp)s) RETURNING mission_logs.id]
+nexus_backend  | [parameters: {'operative_id': 'xuCHsKYBuL43NBYwAAAD', 'task_id': None, 'action': 'CMD_EXEC', 'payload': 'Eu sou o novo operador', 'result': 'IDENTITY CONSTRUCTED. MEMORY SEGMENT ALLOCATED.', 'timestamp': datetime.datetime(2026, 1, 22, 22, 39, 36, 614002)}]
+nexus_backend  | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+nexus_backend  | Operative disconnected: bzF9M8dzSS_4e722AAAB
+nexus_backend  | Operative disconnected: xuCHsKYBuL43NBYwAAAD
+nexus_backend  | INFO:     172.21.0.3:46372 - "GET /api/tracks/ HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:46376 - "GET /socket.io/?EIO=4&transport=polling&t=1dh0s5n8 HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:46412 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=TTyTwi0IfPsLgC7MAAAE" [accepted]
+nexus_backend  | INFO:     172.21.0.3:46396 - "GET /socket.io/?EIO=4&transport=polling&t=1dh2sztm&sid=TTyTwi0IfPsLgC7MAAAE HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: QA5oOTBHbMFqVLgLAAAF
+nexus_backend  | INFO:     172.21.0.3:46382 - "POST /socket.io/?EIO=4&transport=polling&t=1dh2rws2&sid=TTyTwi0IfPsLgC7MAAAE HTTP/1.1" 200 OK
+nexus_backend  | INFO:     Shutting down
+nexus_backend  | INFO:     Waiting for application shutdown.
+nexus_backend  | INFO:     Application shutdown complete.
+nexus_backend  | INFO:     Finished server process [1]
+nexus_backend  | [AI EXCEPTION] ConnectError('All connection attempts failed')
+nexus_backend  | Operative disconnected: QA5oOTBHbMFqVLgLAAAF
+nexus_backend  | /usr/local/lib/python3.9/site-packages/pydantic/_internal/_config.py:383: UserWarning: Valid config keys have changed in V2:
+nexus_backend  | * 'orm_mode' has been renamed to 'from_attributes'
+nexus_backend  |   warnings.warn(message, UserWarning)
+nexus_backend  | INFO:     Started server process [1]
+nexus_backend  | INFO:     Waiting for application startup.
+nexus_backend  | INFO:     Application startup complete.
+nexus_backend  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nexus_backend  | [DEBUG] Connecting to PostgreSQL: postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+nexus_backend  | [DEBUG] Metadata tables: dict_keys(['operatives', 'missions', 'tasks', 'mission_logs', 'karma_logs', 'story_nodes', 'story_progress', 'units', 'artifacts', 'personas', 'neural_logs', 'media_tracks'])
+nexus_backend  | [SEEDER] Content Injection Complete.
+nexus_backend  | Warning: Could not load kube config. Hive Offline.
+nexus_backend  | INFO:     172.21.0.3:52280 - "GET /socket.io/?EIO=4&transport=polling&t=1js2avgf HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: uEzCe8QJS9w2JfxCAAAB
+nexus_backend  | INFO:     172.21.0.3:52294 - "POST /socket.io/?EIO=4&transport=polling&t=1js2o9kp&sid=3BEfICiMqPzB_uU9AAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:52310 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=3BEfICiMqPzB_uU9AAAA" [accepted]
+nexus_backend  | INFO:     172.21.0.3:52316 - "GET /socket.io/?EIO=4&transport=polling&t=1js2tu44&sid=3BEfICiMqPzB_uU9AAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:52326 - "GET /socket.io/?EIO=4&transport=polling&t=1js37yq2&sid=3BEfICiMqPzB_uU9AAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     Shutting down
+nexus_backend  | INFO:     Waiting for application shutdown.
+nexus_backend  | INFO:     Application shutdown complete.
+nexus_backend  | INFO:     Finished server process [1]
+nexus_backend  | Operative disconnected: uEzCe8QJS9w2JfxCAAAB
+nexus_backend  | /usr/local/lib/python3.9/site-packages/pydantic/_internal/_config.py:383: UserWarning: Valid config keys have changed in V2:
+nexus_backend  | * 'orm_mode' has been renamed to 'from_attributes'
+nexus_backend  |   warnings.warn(message, UserWarning)
+nexus_backend  | INFO:     Started server process [1]
+nexus_backend  | INFO:     Waiting for application startup.
+nexus_backend  | INFO:     Application startup complete.
+nexus_backend  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nexus_backend  | [DEBUG] Connecting to PostgreSQL: postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+nexus_backend  | [DEBUG] Metadata tables: dict_keys(['operatives', 'missions', 'tasks', 'mission_logs', 'karma_logs', 'story_nodes', 'story_progress', 'units', 'artifacts', 'personas', 'neural_logs', 'media_tracks'])
+nexus_backend  | [SEEDER] Content Injection Complete.
+nexus_backend  | Warning: Could not load kube config. Hive Offline.
+nexus_backend  | INFO:     172.21.0.3:41840 - "GET /socket.io/?EIO=4&transport=polling&t=1lq9wgul HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: 7zCcJSbBKswbhK3aAAAB
+nexus_backend  | INFO:     172.21.0.3:41846 - "POST /socket.io/?EIO=4&transport=polling&t=1lqa798p&sid=_A6T5kW3biwbXbJTAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:41862 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=_A6T5kW3biwbXbJTAAAA" [accepted]
+nexus_backend  | INFO:     172.21.0.3:41870 - "GET /socket.io/?EIO=4&transport=polling&t=1lqagorz&sid=_A6T5kW3biwbXbJTAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     Shutting down
+nexus_backend  | INFO:     Waiting for application shutdown.
+nexus_backend  | INFO:     Application shutdown complete.
+nexus_backend  | INFO:     Finished server process [1]
+nexus_backend  | Operative disconnected: 7zCcJSbBKswbhK3aAAAB
+nexus_backend  | /usr/local/lib/python3.9/site-packages/pydantic/_internal/_config.py:383: UserWarning: Valid config keys have changed in V2:
+nexus_backend  | * 'orm_mode' has been renamed to 'from_attributes'
+nexus_backend  |   warnings.warn(message, UserWarning)
+nexus_backend  | INFO:     Started server process [1]
+nexus_backend  | INFO:     Waiting for application startup.
+nexus_backend  | INFO:     Application startup complete.
+nexus_backend  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nexus_backend  | [DEBUG] Connecting to PostgreSQL: postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+nexus_backend  | [DEBUG] Metadata tables: dict_keys(['operatives', 'missions', 'tasks', 'mission_logs', 'karma_logs', 'story_nodes', 'story_progress', 'units', 'artifacts', 'personas', 'neural_logs', 'media_tracks'])
+nexus_backend  | [SEEDER] Content Injection Complete.
+nexus_backend  | Warning: Could not load kube config. Hive Offline.
+nexus_backend  | INFO:     172.21.0.3:40454 - "GET /socket.io/?EIO=4&transport=polling&t=1oqbp7qz HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: vCVzOOkCSXpUKK7_AAAB
+nexus_backend  | INFO:     172.21.0.3:40456 - "POST /socket.io/?EIO=4&transport=polling&t=1oqcacpg&sid=8NwEFVlY8HFrvFfDAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:40468 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=8NwEFVlY8HFrvFfDAAAA" [accepted]
+nexus_backend  | INFO:     172.21.0.3:40474 - "GET /socket.io/?EIO=4&transport=polling&t=1oqe8kjg&sid=8NwEFVlY8HFrvFfDAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:40476 - "GET /socket.io/?EIO=4&transport=polling&t=1oqf075o&sid=8NwEFVlY8HFrvFfDAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     Shutting down
+nexus_backend  | INFO:     Waiting for application shutdown.
+nexus_backend  | INFO:     Application shutdown complete.
+nexus_backend  | INFO:     Finished server process [1]
+nexus_backend  | Operative disconnected: vCVzOOkCSXpUKK7_AAAB
+nexus_backend  | /usr/local/lib/python3.9/site-packages/pydantic/_internal/_config.py:383: UserWarning: Valid config keys have changed in V2:
+nexus_backend  | * 'orm_mode' has been renamed to 'from_attributes'
+nexus_backend  |   warnings.warn(message, UserWarning)
+nexus_backend  | INFO:     Started server process [1]
+nexus_backend  | INFO:     Waiting for application startup.
+nexus_backend  | INFO:     Application startup complete.
+nexus_backend  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nexus_backend  | [DEBUG] Connecting to PostgreSQL: postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+nexus_backend  | [DEBUG] Metadata tables: dict_keys(['operatives', 'missions', 'tasks', 'mission_logs', 'karma_logs', 'story_nodes', 'story_progress', 'units', 'artifacts', 'personas', 'neural_logs', 'media_tracks'])
+nexus_backend  | [SEEDER] Content Injection Complete.
+nexus_backend  | Warning: Could not load kube config. Hive Offline.
+nexus_backend  | INFO:     172.21.0.3:51620 - "GET /socket.io/?EIO=4&transport=polling&t=2btbl785 HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: FQtGgXADYQUQwqN0AAAB
+nexus_backend  | INFO:     172.21.0.3:51624 - "POST /socket.io/?EIO=4&transport=polling&t=2btbu2nx&sid=Mo00wVAtgou_CbkDAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:51630 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=Mo00wVAtgou_CbkDAAAA" [accepted]
+nexus_backend  | INFO:     172.21.0.3:51634 - "GET /socket.io/?EIO=4&transport=polling&t=2btbwb3f&sid=Mo00wVAtgou_CbkDAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:51642 - "GET /socket.io/?EIO=4&transport=polling&t=2btcj090&sid=Mo00wVAtgou_CbkDAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     Shutting down
+nexus_backend  | INFO:     Waiting for application shutdown.
+nexus_backend  | INFO:     Application shutdown complete.
+nexus_backend  | INFO:     Finished server process [1]
+nexus_backend  | Operative disconnected: FQtGgXADYQUQwqN0AAAB
+nexus_backend  | /usr/local/lib/python3.9/site-packages/pydantic/_internal/_config.py:383: UserWarning: Valid config keys have changed in V2:
+nexus_backend  | * 'orm_mode' has been renamed to 'from_attributes'
+nexus_backend  |   warnings.warn(message, UserWarning)
+nexus_backend  | INFO:     Started server process [1]
+nexus_backend  | INFO:     Waiting for application startup.
+nexus_backend  | INFO:     Application startup complete.
+nexus_backend  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nexus_backend  | [DEBUG] Connecting to PostgreSQL: postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+nexus_backend  | [DEBUG] Metadata tables: dict_keys(['operatives', 'missions', 'tasks', 'mission_logs', 'karma_logs', 'story_nodes', 'story_progress', 'units', 'artifacts', 'personas', 'neural_logs', 'media_tracks'])
+nexus_backend  | [SEEDER] Content Injection Complete.
+nexus_backend  | Warning: Could not load kube config. Hive Offline.
+nexus_backend  | INFO:     127.0.0.1:60484 - "GET /api/v1/library/books HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:40802 - "GET /api/tracks/ HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:40804 - "GET /socket.io/?EIO=4&transport=polling&t=35t3qed5 HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:40838 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=XUtBifNaQESmG9nhAAAA" [accepted]
+nexus_backend  | INFO:     172.21.0.3:40826 - "GET /socket.io/?EIO=4&transport=polling&t=35t5un8d&sid=XUtBifNaQESmG9nhAAAA HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: lePSxqbfLZqWpW3iAAAB
+nexus_backend  | INFO:     172.21.0.3:40812 - "POST /socket.io/?EIO=4&transport=polling&t=35t5teoi&sid=XUtBifNaQESmG9nhAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     Shutting down
+nexus_backend  | INFO:     Waiting for application shutdown.
+nexus_backend  | INFO:     Application shutdown complete.
+nexus_backend  | INFO:     Finished server process [1]
+nexus_backend  | Socket Error: (psycopg2.errors.UniqueViolation) duplicate key value violates unique constraint "ix_operatives_nickname"
+nexus_backend  | DETAIL:  Key (nickname)=(fabio) already exists.
+nexus_backend  | 
+nexus_backend  | [SQL: UPDATE operatives SET nickname=%(nickname)s, status=%(status)s WHERE operatives.id = %(operatives_id)s]
+nexus_backend  | [parameters: {'nickname': 'fabio', 'status': 'ACTIVE', 'operatives_id': 'lePSxqbfLZqWpW3iAAAB'}]
+nexus_backend  | (Background on this error at: https://sqlalche.me/e/20/gkpj)
+nexus_backend  | Operative disconnected: lePSxqbfLZqWpW3iAAAB
+nexus_backend  | /usr/local/lib/python3.9/site-packages/pydantic/_internal/_config.py:383: UserWarning: Valid config keys have changed in V2:
+nexus_backend  | * 'orm_mode' has been renamed to 'from_attributes'
+nexus_backend  |   warnings.warn(message, UserWarning)
+nexus_backend  | INFO:     Started server process [1]
+nexus_backend  | INFO:     Waiting for application startup.
+nexus_backend  | INFO:     Application startup complete.
+nexus_backend  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nexus_backend  | [DEBUG] Connecting to PostgreSQL: postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+nexus_backend  | [DEBUG] Metadata tables: dict_keys(['operatives', 'missions', 'tasks', 'mission_logs', 'karma_logs', 'story_nodes', 'story_progress', 'units', 'artifacts', 'personas', 'neural_logs', 'media_tracks'])
+nexus_backend  | [SEEDER] Content Injection Complete.
+nexus_backend  | Warning: Could not load kube config. Hive Offline.
+nexus_backend  | INFO:     172.21.0.3:54182 - "GET /socket.io/?EIO=4&transport=polling&t=37tcsxsu HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: 2-tzhST6rSCRa-Z5AAAB
+nexus_backend  | INFO:     172.21.0.3:54198 - "POST /socket.io/?EIO=4&transport=polling&t=37tecpv9&sid=aHuPhDBLpcw5ZtAeAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:54214 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=aHuPhDBLpcw5ZtAeAAAA" [accepted]
+nexus_backend  | INFO:     172.21.0.3:54230 - "GET /socket.io/?EIO=4&transport=polling&t=37tescu5&sid=aHuPhDBLpcw5ZtAeAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:54236 - "GET /socket.io/?EIO=4&transport=polling&t=37tf394i&sid=aHuPhDBLpcw5ZtAeAAAA HTTP/1.1" 200 OK
+nexus_backend  | Operative disconnected: 2-tzhST6rSCRa-Z5AAAB
+nexus_backend  | INFO:     172.21.0.3:47820 - "GET /socket.io/?EIO=4&transport=polling&t=382u9usd HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:47810 - "GET /api/tracks/ HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:47848 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=iglSzcD4Yh3W8tGJAAAC" [accepted]
+nexus_backend  | INFO:     172.21.0.3:47832 - "GET /socket.io/?EIO=4&transport=polling&t=382vf9ke&sid=iglSzcD4Yh3W8tGJAAAC HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: lWL0VGAt7bnQAaYnAAAD
+nexus_backend  | INFO:     172.21.0.3:47822 - "POST /socket.io/?EIO=4&transport=polling&t=382vf7wh&sid=iglSzcD4Yh3W8tGJAAAC HTTP/1.1" 200 OK
+nexus_backend  | INFO:     Shutting down
+nexus_backend  | INFO:     Waiting for application shutdown.
+nexus_backend  | INFO:     Application shutdown complete.
+nexus_backend  | INFO:     Finished server process [1]
+nexus_backend  | Operative disconnected: lWL0VGAt7bnQAaYnAAAD
+nexus_backend  | /usr/local/lib/python3.9/site-packages/pydantic/_internal/_config.py:383: UserWarning: Valid config keys have changed in V2:
+nexus_backend  | * 'orm_mode' has been renamed to 'from_attributes'
+nexus_backend  |   warnings.warn(message, UserWarning)
+nexus_backend  | INFO:     Started server process [1]
+nexus_backend  | INFO:     Waiting for application startup.
+nexus_backend  | INFO:     Application startup complete.
+nexus_backend  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nexus_backend  | [DEBUG] Connecting to PostgreSQL: postgresql://nexus:nexus_secure_pass@db:5432/nexus_ops
+nexus_backend  | [DEBUG] Metadata tables: dict_keys(['operatives', 'missions', 'tasks', 'mission_logs', 'karma_logs', 'story_nodes', 'story_progress', 'units', 'artifacts', 'personas', 'neural_logs', 'media_tracks'])
+nexus_backend  | [SEEDER] Content Injection Complete.
+nexus_backend  | Warning: Could not load kube config. Hive Offline.
+nexus_backend  | INFO:     172.21.0.3:47124 - "GET /socket.io/?EIO=4&transport=polling&t=3go00307 HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: JUdjSAD0lBKuEjo_AAAB
+nexus_backend  | INFO:     172.21.0.3:47136 - "POST /socket.io/?EIO=4&transport=polling&t=3go0cu3v&sid=6RHZybLSXXVmU75bAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:47146 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=6RHZybLSXXVmU75bAAAA" [accepted]
+nexus_backend  | INFO:     172.21.0.3:47160 - "GET /socket.io/?EIO=4&transport=polling&t=3go0hwh8&sid=6RHZybLSXXVmU75bAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:47172 - "GET /socket.io/?EIO=4&transport=polling&t=3go15cu5&sid=6RHZybLSXXVmU75bAAAA HTTP/1.1" 200 OK
+nexus_backend  | INFO:     127.0.0.1:36910 - "GET /socket.io/?transport=polling&EIO=4&t=1769125256.7111573 HTTP/1.1" 200 OK
+nexus_backend  | INFO:     127.0.0.1:36910 - "WebSocket /socket.io/?transport=websocket&EIO=4&sid=Ei66a1JwQllSHZvIAAAC&t=1769125256.727077" [accepted]
+nexus_backend  | Operative connected: 3EVJeP9nK8YJznVbAAAD
+nexus_backend  | Operative disconnected: JUdjSAD0lBKuEjo_AAAB
+nexus_backend  | Operative disconnected: 3EVJeP9nK8YJznVbAAAD
+nexus_backend  | INFO:     172.21.0.3:43210 - "GET /socket.io/?EIO=4&transport=polling&t=3j31ou6a HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: V7mHL1c_nJJxDzgAAAAF
+nexus_backend  | INFO:     172.21.0.3:43212 - "POST /socket.io/?EIO=4&transport=polling&t=3j3246yz&sid=ZOJSFNsfGbbhe0N0AAAE HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43214 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=ZOJSFNsfGbbhe0N0AAAE" [accepted]
+nexus_backend  | INFO:     172.21.0.3:43226 - "GET /socket.io/?EIO=4&transport=polling&t=3j325ks1&sid=ZOJSFNsfGbbhe0N0AAAE HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43236 - "GET /socket.io/?EIO=4&transport=polling&t=3j32pc8u&sid=ZOJSFNsfGbbhe0N0AAAE HTTP/1.1" 200 OK
+nexus_backend  | Operative disconnected: V7mHL1c_nJJxDzgAAAAF
+nexus_backend  | INFO:     172.21.0.3:43246 - "GET /socket.io/?EIO=4&transport=polling&t=3j4a2k40 HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43242 - "GET /api/tracks/ HTTP/1.1" 200 OK
+nexus_backend  | INFO:     172.21.0.3:43266 - "WebSocket /socket.io/?EIO=4&transport=websocket&sid=ZctZ7I7zzuMy8PVCAAAG" [accepted]
+nexus_backend  | INFO:     172.21.0.3:43258 - "GET /socket.io/?EIO=4&transport=polling&t=3j4e6yyd&sid=ZctZ7I7zzuMy8PVCAAAG HTTP/1.1" 200 OK
+nexus_backend  | Operative connected: n7yogs3PTiY8PqODAAAH
+nexus_backend  | INFO:     172.21.0.3:43252 - "POST /socket.io/?EIO=4&transport=polling&t=3j4e5mkp&sid=ZctZ7I7zzuMy8PVCAAAG HTTP/1.1" 200 OK

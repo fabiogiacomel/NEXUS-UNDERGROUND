@@ -1,35 +1,34 @@
 <template>
-  <v-app theme="dark">
-    <v-main class="bg-black">
-      <v-container fluid class="fill-height align-start">
+  <v-app>
+    <v-main class="nexus-main">
+      <GhostBackpack @open-amp="handleOpenAmp" />
       <router-view />
-      <TacticalOverlay />
-      <GhostBackpack @open-amp="ampVisible = true" />
-      <NexusAmp :visible="ampVisible" @close="ampVisible = false" />
-      </v-container>
     </v-main>
   </v-app>
 </template>
 
 <script setup>
-// Terminal is now loaded via Router
-import TacticalOverlay from './components/hud/TacticalOverlay.vue'
+import { ref } from 'vue'
 import GhostBackpack from './components/hud/GhostBackpack.vue'
-import NexusAmp from './components/hud/NexusAmp.vue'
-import { useSoundEngine } from './stores/soundEngine'
-import { onMounted, ref } from 'vue'
 
-const soundEngine = useSoundEngine()
-const ampVisible = ref(false)
-
-onMounted(() => {
-    console.log("Nexus Sound Engine: ONLINE")
-    // soundEngine.playStartup() // Optional: Enable if desired
-})
+const handleOpenAmp = () => {
+    console.log("Open AMP Notebook - Not Implemented yet")
+}
 </script>
 
 <style>
-.bg-black {
-    background-color: #000 !important;
+/* Global Dark Theme overrides */
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    color: #00ff41;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.nexus-main {
+    background: black;
+    height: 100vh;
 }
 </style>

@@ -1,23 +1,39 @@
 <template>
-  <div class="uplink-orchestrator">
-    <div class="scanline"></div>
+  <div class="uplink-orchestrator" :class="{ 'reduced-motion': reducedMotion }">
+    <!-- Background Effects -->
+    <div v-if="!reducedMotion" class="scanline"></div>
     <div class="crt-overlay"></div>
     <div class="matrix-bg"></div>
 
     <div class="content-frame">
-      
+      <!-- UX: Progress Header -->
+      <div v-if="currentStep > 0 && currentAct !== 'GRANTED'" class="progress-indicator">
+        <span class="step-label">UPLINK SEQUENCE</span>
+        <div class="step-track">
+          <div 
+            class="step-fill" 
+            :style="{ width: `${(currentStep / totalSteps) * 100}%` }"
+          ></div>
+        </div>
+        <span class="step-count">STEP {{ currentStep }}/{{ totalSteps }}</span>
+      </div>
+
       <!-- ACT 1: BOOT (Terminal) -->
-      <div v-if="currentAct === 'BOOT'" class="act-boot">
+      <div v-if="currentAct === 'BOOT'" class="act-boot full-width">
         <TerminalTypewriter 
           :logs="bootPayload" 
-          :speed="500" 
+          :speed="reducedMotion ? 50 : 500" 
           @complete="nextAct('CHOICE')"
         />
       </div>
 
       <!-- ACT 2: CHOICE (Pills) -->
       <div v-if="currentAct === 'CHOICE'" class="act-choice">
-        <GlitchText text="ACORDE." subtext="O sistema está te observando." />
+        <GlitchText 
+          text="ACORDE." 
+          subtext="O sistema está te observando." 
+          :disableGlitch="reducedMotion"
+        />
         
         <div class="pills-row">
           <ChoicePill 
@@ -37,7 +53,7 @@
 
       <!-- ACT 3: IDENTITY (Register) -->
       <div v-if="currentAct === 'IDENTITY'" class="act-identity">
-        <GlitchText text="QUEM É VOCÊ?" />
+        <GlitchText text="QUEM É VOCÊ?" :disableGlitch="reducedMotion" />
         <p class="instruction">Digite seu codinome para o registro.</p>
         
         <TuiInput 
@@ -51,11 +67,15 @@
 
       <!-- ACT 4: RECRUITMENT (Game) -->
       <div v-if="currentAct === 'GAME'" class="act-game">
-        <GlitchText text="PROVA DE ATENÇÃO" subtext="O padrão aparecerá no ruído." />
+        <GlitchText 
+          text="PROVA DE ATENÇÃO" 
+          subtext="O padrão aparecerá no ruído." 
+          :disableGlitch="reducedMotion"
+        />
         
-        <div class="noise-display">
+        <div class="noise-display" :class="{ 'static-noise': reducedMotion }">
           {{ noiseText }}
-          <span v-if="showTarget" class="target-word glitch-effect">NEXUS</span>
+          <span v-if="showTarget" class="target-word" :class="{ 'glitch-effect': !reducedMotion }">NEXUS</span>
         </div>
 
         <TuiInput 
@@ -70,19 +90,27 @@
 
       <!-- ACT 5: SUCCESS -->
       <div v-if="currentAct === 'GRANTED'" class="act-success">
-         <GlitchText text="ACESSO CONCEDIDO" />
+         <GlitchText text="ACESSO CONCEDIDO" :disableGlitch="reducedMotion" />
          <TerminalTypewriter 
             :logs="['Carregando Dashboard...', 'Bem-vindo ao Submundo.']" 
-            :speed="300"
+            :speed="reducedMotion ? 50 : 300"
          />
       </div>
 
+    </div>
+
+    <!-- UX: Accuracy/Accessibility Tools -->
+    <div class="accessibility-controls">
+      <label class="toggle-control">
+        <input type="checkbox" v-model="reducedMotion">
+        <span class="toggle-label">REDUCE MOTION</span>
+      </label>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 // Atomic Components
 import TerminalTypewriter from '../components/uplink/TerminalTypewriter.vue'
@@ -95,6 +123,15 @@ const currentAct = ref('BOOT')
 const errors = ref({ identity: '', game: '' })
 const inputData = ref({ nickname: '', gameCode: '' })
 const sessionId = ref('')
+const reducedMotion = ref(false)
+
+// Step Logic
+const stepsOrder = ['BOOT', 'CHOICE', 'IDENTITY', 'GAME', 'GRANTED']
+const totalSteps = 4 // Excludes GRANTED
+const currentStep = computed(() => {
+  const  idx = stepsOrder.indexOf(currentAct.value)
+  return idx >= 4 ? 4 : idx + 1
+})
 
 // CONFIGURATION (PT-BR)
 const bootPayload = [
@@ -105,10 +142,13 @@ const bootPayload = [
 ]
 
 // API UTILS (Dynamic Host)
-// API UTILS (Dynamic Host)
 const API_HOST = `http://${window.location.hostname}:8000`
 
 onMounted(async () => {
+  // Check OS settings for motion
+  const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  if (mediaQuery.matches) reducedMotion.value = true
+
   // Session Management (Device Fingerprint)
   let stored = localStorage.getItem('nexus_sid');
   if (!stored) {
@@ -146,7 +186,7 @@ onMounted(async () => {
 function nextAct(actName) {
   setTimeout(() => {
     currentAct.value = actName
-  }, 1000)
+  }, reducedMotion.value ? 0 : 1000)
 }
 
 // --- LOGIC: CHOICE ---
@@ -212,7 +252,7 @@ let noiseInterval, targetInterval
 function initGame() {
   noiseInterval = setInterval(() => {
     noiseText.value = Math.random().toString(36).substring(2, 10).toUpperCase()
-  }, 100)
+  }, reducedMotion.value ? 500 : 100) // Slower update if reduced motion
   
   targetInterval = setInterval(() => {
     showTarget.value = true
@@ -261,64 +301,110 @@ onUnmounted(() => {
 
 <style scoped>
 .uplink-orchestrator {
-  background-color: #000;
+  background-color: var(--color-bg);
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: var(--space-4);
   position: relative;
   overflow: hidden;
-  color: #0f0;
+  color: var(--color-accent);
 }
 
 .content-frame {
   z-index: 10;
   width: 100%;
-  max-width: 600px;
+  max-width: 700px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
+.full-width {
+    width: 100%;
+}
+
+/* UX: Progress */
+.progress-indicator {
+    width: 100%;
+    margin-bottom: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.step-label {
+    font-size: var(--font-xs);
+    font-family: var(--font-heading);
+    letter-spacing: 0.1em;
+    color: var(--color-text-muted);
+}
+
+.step-track {
+    width: 100%;
+    height: 4px;
+    background: var(--color-surface);
+    border: 1px solid var(--border-color);
+    position: relative;
+}
+
+.step-fill {
+    height: 100%;
+    background: var(--color-accent);
+    box-shadow: 0 0 10px var(--color-accent-glow);
+    transition: width 0.5s ease-in-out;
+}
+
+.step-count {
+    font-size: var(--font-xs);
+    align-self: flex-end;
+    color: var(--color-text-muted);
+}
+
+
 /* COMPONENT LAYOUTS */
 .pills-row {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: var(--space-4);
   width: 100%;
+  margin-top: var(--space-4);
 }
 @media (min-width: 600px) {
   .pills-row { flex-direction: row; }
 }
 
 .instruction {
-  font-family: 'Courier New', monospace;
-  margin-bottom: 20px;
+  font-family: var(--font-body);
+  margin-bottom: var(--space-4);
   opacity: 0.8;
+  color: var(--color-text-secondary);
 }
 
 /* GAME VISUALS */
 .noise-display {
-  font-family: 'VT323', monospace;
+  font-family: var(--font-heading);
   font-size: 3rem;
   margin: 30px 0;
   min-height: 60px;
   position: relative;
-  border: 1px dashed #0f0;
+  border: 1px dashed var(--color-accent-dim);
   width: 100%;
   text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: rgba(0,0,0,0.3);
 }
 
 .target-word {
   position: absolute;
-  background: #000;
+  background: var(--color-bg);
   padding: 0 10px;
-  color: #fff;
+  color: var(--color-text-primary);
   font-weight: bold;
+  border: 1px solid var(--color-accent);
 }
 
 .glitch-effect {
@@ -341,6 +427,26 @@ onUnmounted(() => {
   background: radial-gradient(circle, transparent 60%, rgba(0,0,0,0.8) 100%);
   pointer-events: none;
   z-index: 5;
+}
+
+/* Accessibility */
+.accessibility-controls {
+    position: absolute;
+    bottom: var(--space-4);
+    right: var(--space-4);
+    z-index: 20;
+    opacity: 0.6;
+}
+.accessibility-controls:hover { opacity: 1; }
+
+.toggle-control {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    cursor: pointer;
+    font-size: var(--font-xs);
+    font-family: var(--font-heading);
+    color: var(--color-text-muted);
 }
 
 </style>

@@ -118,12 +118,12 @@ async function updateNodePosition({ id, position }) {
 
 <style scoped>
 .central-command {
-    background: #000;
+    background: var(--color-bg);
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    color: #e0e0e0;
-    font-family: 'Rajdhani', sans-serif; /* Tech font */
+    color: var(--color-text-primary);
+    font-family: var(--font-heading);
     display: flex;
     flex-direction: column;
 }
@@ -133,36 +133,50 @@ async function updateNodePosition({ id, position }) {
     display: flex;
     flex: 1;
     overflow: hidden;
+    flex-direction: column; /* Mobile first stack */
+}
+
+@media (min-width: 1024px) {
+    .grid-container {
+        flex-direction: row;
+    }
 }
 
 .story-panel {
     flex: 2;
-    border-right: 1px solid #222;
+    border-right: 1px solid var(--border-color);
     position: relative;
-    background: #000;
+    background: var(--color-bg);
+    min-height: 50vh; /* Force height on mobile */
 }
 
 .side-panel {
     flex: 1;
-    background: #080808;
-    border-left: 1px solid #222;
+    background: var(--color-surface);
+    border-left: 1px solid var(--border-color);
+    overflow-y: auto;
 }
 
 .system-clock {
-    color: #f60;
-    font-family: 'Courier New', monospace;
-    font-size: 1.2rem;
+    color: var(--color-warning);
+    font-family: var(--font-body);
+    font-size: var(--font-lg);
 }
 
-.brand { font-size: 1.5rem; letter-spacing: 3px; color: #0f0; text-shadow: 0 0 10px #0f0; }
+.brand { 
+    font-size: var(--font-xl); 
+    letter-spacing: 3px; 
+    color: var(--color-accent); 
+    text-shadow: 0 0 10px var(--color-accent-glow); 
+}
 
 .cmd-header {
     height: 60px;
-    background: #0a0a0a;
-    border-bottom: 2px solid #0f0;
+    background: var(--color-surface);
+    border-bottom: 2px solid var(--color-accent);
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 0 30px;
+    padding: 0 var(--space-5);
 }
 </style>

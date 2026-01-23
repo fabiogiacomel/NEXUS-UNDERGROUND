@@ -52,22 +52,35 @@ function Show-Docker-Status {
 
 function Show-Ollama-Status {
     Write-Host "`n>>> AI BRAIN STATUS (OLLAMA)...`n" -ForegroundColor Cyan
-    $ollama = Get-Process ollama -ErrorAction SilentlyContinue
-    if ($ollama) {
-        Write-Host "STATUS: ONLINE (PID: $($ollama.Id))" -ForegroundColor Green
-        Write-Host "Checking API..."
+    
+    # Check Container Status
+    $status = docker inspect -f '{{.State.Status}}' nexus_ollama 2>$null
+    
+    if ($status -eq "running") {
+        Write-Host "CONTAINER: ONLINE (nexus_ollama)" -ForegroundColor Green
+        Write-Host "Checking API (via Localhost:11434)..."
         try {
             $resp = Invoke-RestMethod -Uri "http://localhost:11434/api/tags" -Method Get -TimeoutSec 3
             Write-Host "API: RESPONDING" -ForegroundColor Green
             Write-Host "MODELS AVAILABLE:"
-            $resp.models | ForEach-Object { Write-Host " - $($_.name)" -ForegroundColor Yellow }
+            if ($resp.models) {
+                $resp.models | ForEach-Object { Write-Host " - $($_.name)" -ForegroundColor Yellow }
+            }
+            else {
+                Write-Host " - [NONE] (Pull a model with 'docker exec nexus_ollama ollama pull llama3.1')" -ForegroundColor Red
+            }
         }
         catch {
             Write-Host "API: NOT RESPONDING ($($_.Exception.Message))" -ForegroundColor Red
         }
     }
     else {
-        Write-Host "STATUS: OFFLINE" -ForegroundColor Red
+        if ([string]::IsNullOrWhiteSpace($status)) {
+            Write-Host "CONTAINER: NOT FOUND (Run 'Start Nexus System')" -ForegroundColor Red
+        }
+        else {
+            Write-Host "CONTAINER: $status" -ForegroundColor Yellow
+        }
     }
     Wait-Key
 }
@@ -103,7 +116,7 @@ do {
         "6" { Show-Ollama-Status }
         "7" { 
             Write-Host "Restarting Ollama Container..."
-            docker restart ollama
+            docker restart nexus_ollama
             Wait-Key 
         }
         "8" { Run-Debug-Script "diagnose_env.ps1" }

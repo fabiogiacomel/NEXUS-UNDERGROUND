@@ -9,6 +9,9 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { Terminal } from 'xterm'
 import 'xterm/css/xterm.css'
 import io from 'socket.io-client'
+import { FitAddon } from 'xterm-addon-fit' 
+
+// [NEW] FitAddon imported to fix sizing if needed, currently optional in comments but handy
 
 const terminalContainer = ref(null)
 let term = null
@@ -41,23 +44,25 @@ onMounted(() => {
     allowTransparency: true 
   })
   
-  // Optional: fitAddon for better sizing if installed, else default
-  // fitAddon = new FitAddon()
-  // term.loadAddon(fitAddon)
+  fitAddon = new FitAddon()
+  term.loadAddon(fitAddon)
   
   term.open(terminalContainer.value)
-  // fitAddon.fit()
+  fitAddon.fit()
   
   term.write('\x1b[92mInitializing Nexus Uplink...\x1b[0m\r\n')
 
   // Connect to backend
-  socket = io('http://127.0.0.1:8000') 
+  // Use relative path so Vite proxy handles it (or Nginx in prod)
+  // But for dev we usually need absolute due to port diff (Backend 8000, Frontend 5173)
+  // I will use explicit URL for now to ensure connectivity: http://localhost:8000
+  socket = io('http://localhost:8000') 
 
   socket.on('connect', () => {
     term.clear()
     term.write('\r\n\x1b[1;92m[+] SECURE CONNECTION ESTABLISHED.\x1b[0m\r\n')
-    term.write('\x1b[2mNexus OS v1.0.0 (Unauthorized Access Prohibited)\x1b[0m\r\n')
-    term.write('Identify yourself.\r\n\r\n')
+    term.write('\x1b[2mNexus OS v2.0 (AI Core Online)\x1b[0m\r\n')
+    // term.write('Identify yourself.\r\n\r\n') // AI mode handles intro now?
     term.write('$ ')
     term.focus()
   })
@@ -65,7 +70,13 @@ onMounted(() => {
   socket.on('terminal_output', (data) => {
     if (data.lines) {
         data.lines.forEach(line => {
-            term.write(line + '\r\n')
+            if (line.includes('__CLEAR_SIGNAL__')) {
+                term.clear()
+            } else {
+                // Formatting Fix: Replace \n with \r\n to prevent "stairs" effect
+                const formatted = line.replace(/\n/g, '\r\n')
+                term.write(formatted + '\r\n')
+            }
         })
     }
     term.write('$ ')
@@ -89,14 +100,21 @@ onMounted(() => {
         const cmd = commandBuffer.trim()
         
         if (cmd) {
-             // 1. Emit to Parent (for Client-side Logic)
+             // 1. Intercept Client-Side Commands
+             if (cmd === 'clear' || cmd === 'cls') {
+                 term.clear()
+                 term.write('$ ')
+                 commandBuffer = ''
+                 return
+             }
+             
+             // 2. Emit to Parent (for Client-side Logic)
              emit('command', cmd)
 
-             // 2. Send to Backend
+             // 3. Send to Backend
              socket.emit('terminal_input', { cmd: cmd })
              
-             // 3. Add to History
-             // Avoid duplicates at the end? (Optional)
+             // 4. Add to History
              if (commandHistory.value[commandHistory.value.length - 1] !== cmd) {
                  commandHistory.value.push(cmd)
              }
@@ -118,7 +136,8 @@ onMounted(() => {
             historyIndex--
             commandBuffer = commandHistory.value[historyIndex]
             // Erase current line contents: 
-            // \x1b[2K (Clear Line) -> \r (Carriage Return) -> Prompt -> Command
+            // Assuming we are on the same line. 
+            // Better to clear line and reprint prompt + buffer
             term.write(`\x1b[2K\r$ ${commandBuffer}`)
         }
 
@@ -134,9 +153,7 @@ onMounted(() => {
         }
 
     } else if (e === '\x1b[D' || e === '\x1b[C') {
-        // Left/Right Arrow - Prevent default (unless we implement cursor move logic)
-        // For simple terminal: do nothing or allow cursor move if using a complex readline lib.
-        // For now, blocking to avoid visual glitch since buffer is simple string.
+        // Left/Right Arrow - Placeholder
         
     } else {
         // Printable ASCII or UTF-8
@@ -156,28 +173,25 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .terminal-wrapper {
-    border: 1px solid #00ff41;
-    padding: 4px;
+    width: 100%;
+    height: 100%;
     background: #000;
-    box-shadow: 0 0 15px rgba(0, 255, 65, 0.15); /* Soft Green Glow */
-    border-radius: 4px;
-    transition: box-shadow 0.3s ease;
-}
-
-.terminal-wrapper:hover {
-    box-shadow: 0 0 25px rgba(0, 255, 65, 0.3);
+    /* Removed padding/border for full-screen mobile experience */
+    padding: 0; 
+    border: none;
+    box-shadow: none; 
 }
 
 .terminal-container {
   width: 100%;
-  min-height: 400px; /* Adjust as needed */
-  background: rgba(5, 5, 5, 0.95);
+  height: 100%;
+  background: #000; /* Deep Black */
   
-  /* CRT Text Effect */
+  /* CRT Text Effect - Subtle */
   text-shadow: 0 0 2px rgba(0, 255, 65, 0.4);
 }
 
-/* Optional Scanline Effect Overlay (Pseudo-element on wrapper) */
+/* Optional Scanline Effect - Kept extremely subtle */
 .terminal-wrapper::after {
     content: " ";
     display: block;
@@ -189,11 +203,11 @@ onBeforeUnmount(() => {
     background: linear-gradient(
         to bottom,
         rgba(18, 16, 16, 0) 50%,
-        rgba(0, 0, 0, 0.1) 50%
+        rgba(0, 0, 0, 0.05) 50%
     );
     background-size: 100% 4px;
     z-index: 10;
-    pointer-events: none; /* Click through */
+    pointer-events: none;
     opacity: 0.1;
 }
 </style>

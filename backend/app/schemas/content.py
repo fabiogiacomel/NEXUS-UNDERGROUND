@@ -8,7 +8,7 @@ class TaskBase(BaseModel):
     kill_chain_config: Optional[str] = None # JSON string
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class TaskRead(TaskBase):
     status: str = "LOCKED" # Computed field based on progress
@@ -22,7 +22,7 @@ class MissionRead(BaseModel):
     tasks: List[TaskRead] = []
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 class TaskCreate(BaseModel):
     id: str

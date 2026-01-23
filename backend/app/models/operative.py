@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Integer, Enum, DateTime, JSON
+from sqlalchemy import Column, String, Integer, Enum, DateTime, JSON, Boolean
 from sqlalchemy.orm import relationship
 from datetime import datetime
 import uuid
@@ -21,6 +21,7 @@ class Operative(Base):
     # Identificação Única e Imutável
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     role = Column(String, default=Role.OPERATIVE.value) # [NEW] Identity Protocol
+    group_name = Column(String, default="PLATEIA") # [NEW] User Group (Audience/Root/Etc)
     nickname = Column(String, unique=True, index=True)
     mac_address = Column(String, unique=True) # Fingerprint do dispositivo
     ip_address = Column(String, nullable=True) # Last known IP
@@ -39,7 +40,10 @@ class Operative(Base):
     
     # Telemetria
     created_at = Column(DateTime, default=datetime.utcnow)
-    last_active = Column(DateTime, default=datetime.utcnow)
+    first_login = Column(DateTime, default=datetime.utcnow)
+    
+    # [NEW] AI Mode Control
+    ai_mode = Column(Boolean, default=True) 
 
     # Relacionamentos
     logs = relationship("MissionLog", back_populates="operative")

@@ -1,0 +1,165 @@
+/* === NEXUS DESIGN SYSTEM === */
+/* 1. Global Tokens */
+:root {
+  /* Typography */
+  --font-heading: 'Rajdhani', sans-serif;
+  --font-body: 'Roboto Mono', 'Courier New', monospace;
+
+  --font-xs: 0.75rem;   /* 12px */
+  --font-sm: 0.875rem;  /* 14px */
+  --font-base: 1rem;    /* 16px */
+  --font-lg: 1.125rem;  /* 18px */
+  --font-xl: 1.25rem;   /* 20px */
+  --font-2xl: 1.5rem;   /* 24px */
+  --font-3xl: 2rem;     /* 32px */
+  --font-4xl: 2.5rem;   /* 40px */
+
+  /* Colors */
+  --color-bg: #050505;
+  --color-surface: #0a0a0a;
+  --color-surface-hover: #111111;
+  
+  --color-text-primary: #e0e0e0;
+  --color-text-secondary: #a0a0a0;
+  --color-text-muted: #505050;
+
+  --color-accent: #00ff41;       /* Matrix Green */
+  --color-accent-dim: #008f11;
+  --color-accent-glow: rgba(0, 255, 65, 0.2);
+
+  --color-warning: #ffb100;      /* Amber */
+  --color-danger: #ff3333;       /* Red Alert */
+  --color-info: #00ccff;         /* Cyan data */
+
+  --border-color: #333;
+  --border-radius: 4px;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2rem;
+  --space-6: 3rem;
+
+  /* Animation */
+  --transition-fast: 150ms ease;
+  --transition-normal: 300ms ease;
+}
+
+/* 2. Reset & Base Styles */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-3);
+}
+
+h1 { font-size: var(--font-4xl); font-weight: 700; text-shadow: 0 0 10px var(--color-accent-glow); }
+h2 { font-size: var(--font-3xl); color: var(--color-accent); }
+h3 { font-size: var(--font-2xl); }
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+a:hover {
+  color: var(--color-info);
+  text-decoration: underline;
+}
+
+/* 3. Global Components */
+button {
+  font-family: var(--font-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent-dim);
+  color: var(--color-accent);
+  padding: var(--space-2) var(--space-4);
+  transition: all var(--transition-fast);
+}
+
+button:hover:not(:disabled) {
+  background: var(--color-accent-dim);
+  color: var(--color-bg);
+  box-shadow: 0 0 15px var(--color-accent-glow);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--color-info);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  border-color: var(--color-text-muted);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+input, textarea, select {
+  background: var(--color-surface);
+  border: 1px solid var(--border-color);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  padding: var(--space-2);
+  width: 100%;
+}
+
+input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 5px var(--color-accent-glow);
+}
+
+/* 4. Utility Classes */
+.text-accent { color: var(--color-accent) !important; }
+.text-warning { color: var(--color-warning) !important; }
+.text-danger { color: var(--color-danger) !important; }
+.text-muted { color: var(--color-text-muted) !important; }
+
+.bg-dark { background-color: var(--color-bg) !important; }
+.bg-surface { background-color: var(--color-surface) !important; }
+
+.flex-center { display: flex; justify-content: center; align-items: center; }
+.flex-col { display: flex; flex-direction: column; }
+
+.glitch-text {
+  position: relative;
+}
+
+/* 5. Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-accent-dim);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-accent);
+}
+

@@ -1,239 +1,113 @@
 import json
 from backend.app.database import SessionLocal
-from backend.app.models import Mission, Task
+from backend.app.models import Mission, Task, Story
 from backend.app.models.media import MediaTrack
 
 def seed_db():
     db = SessionLocal()
     try:
-        # --- OPERATION 00: GENESIS ---
-        if not db.query(Mission).filter_by(id="op_genesis").first():
-            print("[SEEDER] Planting Genesis...")
-            op_genesis = Mission(
-                id="op_genesis",
-                title="Operation 00: GENESIS",
-                description="Bootloader sequence. Basic connectivity and ethical filtering.",
-                required_level="LAMMER",
-                is_active=True
-            )
-            db.add(op_genesis)
+        print("[SEEDER] SARCOPHAGUS PROTOCOL: Wiping active memory...")
+        # WIPE TABLES (Order matters for FK)
+        from sqlalchemy import text
+        db.execute(text("DELETE FROM mission_tasks")) # Clear associations first
+        db.query(Task).delete()
+        db.query(Mission).delete()
+        db.query(Story).delete()
+        db.query(MediaTrack).delete()
+        db.commit()
+        
+        print("[SEEDER] Synchronizing Narrative Database...")
 
-            tasks_genesis = [
-                Task(
-                    id="task_00_1",
-                    mission_id="op_genesis",
-                    title="The Red Pill",
-                    order=1,
-                    # [SILENT OBSERVER PROTOCOL]
-                    kill_chain_config=json.dumps({
-                        "phase": "VECTOR_SELECT",
-                        "intel": {
-                            "situation": "Target (Nexus Core) is rejecting unauthorized connections.",
-                            "logs": [
-                                "[FIREWALL] DROP IN=eth0 OUT= MAC=ff:ff:ff:ff:ff:ff SRC=192.168.1.X DST=192.168.1.1 PROTO=TCP SPT=44888 DPT=80",
-                                "[KERNEL] Auth Module: RESTRICTED ACCESS. Identity Verification Required."
-                            ],
-                            "tactical_question": "Analysis of the log indicates a specific blocking layer. Define vector."
-                        },
-                        "vectors": [
-                            {"id": "v1", "label": "Port Scan (NMAP Aggressive)", "type": "NOISE", "outcome": "ALARM_TRIGGERED"},
-                            {"id": "v2", "label": "Identity Handshake (Protocol V1)", "type": "STEALTH", "outcome": "SUCCESS"}
-                        ],
-                        "payload": {
-                            "target_cmd": "connect nexus --auth v1",
-                            "success_msg": "LINK ESTABLISHED. WELCOME TO THE DESERT OF THE REAL."
-                        }
-                    })
-                ),
-                Task(
-                    id="task_00_2",
-                    mission_id="op_genesis",
-                    title="The Filter",
-                    order=2,
-                     kill_chain_config=json.dumps({
-                        "phase": "VECTOR_SELECT",
-                        "intel": {
-                            "situation": "User access restricted by EULA_DAEMON.",
-                            "logs": [
-                                "Human-Machine Interface (HMI) Violation.",
-                                "Ethical constraints not signed.",
-                                "Status: UNREGISTERED ENTITY"
-                            ],
-                            "tactical_question": "How to bypass the ethical sub-routine?"
-                        },
-                        "vectors": [
-                            {"id": "v1", "label": "Disable Daemon (Force Kill)", "type": "NOISE", "outcome": "ALARM_TRIGGERED"},
-                            {"id": "v2", "label": "Sign Terms of Engagement", "type": "STEALTH", "outcome": "SUCCESS"}
-                        ],
-                        "payload": {
-                            "target_cmd": "accept terms",
-                            "success_msg": "ACCESS GRANTED. OPERATIVE ACTIVE."
-                        }
-                    })
-                )
-            ]
-            db.add_all(tasks_genesis)
+        # --- 0. STORIES (The Arcs) ---
+        print("[SEEDER] Creating Saga: DEV.2026")
+        story_dev = Story(
+            id="saga_dev2026",
+            title="DEV.2026",
+            description="The Operative's Journey: From Civilian to Orchestrator.",
+            is_active=True
+        )
+        db.add(story_dev)
+        db.flush() # Ensure ID availability
 
-        # --- OPERATION 02: CAESAR CIPHER (NEXUS ZERO DEBUT) ---
-        if not db.query(Mission).filter_by(id="op_caesar_cipher").first():
-            print("[SEEDER] Encrypting The Emperor's Code...")
-            op_caesar = Mission(
-                id="op_caesar_cipher",
-                title="Operation: Caesar's Ghost",
-                description="Cryptography Basics. The Oracle awakens.",
-                required_level="SCRIPT_KIDDIE",
-                type="MAIN",
-                is_active=True
-            )
-            db.add(op_caesar)
+        # --- 3. DEV.2026 EPISODES (1-7) ---
+        episodes_data = [
+            ("op_dev2026_ep1", "Ep.1: BOOT SEQUENCE", "Who does not define themselves will be defined by the system.", [
+                ("task_dev_1_1", "Minimal Identity", {"triggers": [{"pattern": "eu sou", "response": "IDENTITY CONSTRUCTED.", "next_phase": "COMPLETE", "karma": 1}]}),
+                ("task_dev_1_2", "Direction of Desire", {"triggers": [{"pattern": "escolho", "response": "DESIRE VECTOR LOGGED.", "next_phase": "COMPLETE", "karma": 1}]}),
+                ("task_dev_1_3", "Rule of Error", {"triggers": [{"pattern": "erro", "response": "FLAW ACCEPTED.", "next_phase": "COMPLETE", "karma": 2}]})
+            ]),
+            ("op_dev2026_ep2", "Ep.2: CEMETERY OF PLATFORMS", "Digital Ruins.", [
+                ("task_dev_2_1", "Market Fall", {"triggers": [{"pattern": "morre", "response": "OBSERVATION LOGGED: DECAY.", "next_phase": "COMPLETE"}]}),
+                ("task_dev_2_2", "Death of Social", {"triggers": [{"pattern": "social", "response": "CONNECTION LOST.", "next_phase": "COMPLETE"}]}),
+                ("task_dev_2_3", "End of School", {"triggers": [{"pattern": "sentido", "response": "INSTITUTION OBSOLETE.", "next_phase": "COMPLETE"}]})
+            ]),
+            ("op_dev2026_ep3", "Ep.3: LIVING LIBRARY", "Stories are executed.", [
+                ("task_dev_3_1", "Character Birth", {"triggers": [{"pattern": "nome", "response": "ENTITY SPAWNED.", "next_phase": "COMPLETE"}]}),
+                ("task_dev_3_2", "Trait Card", {"triggers": [{"pattern": "proteger", "response": "TRAIT: GUARDIAN.", "next_phase": "COMPLETE"}]}),
+                ("task_dev_3_3", "First Dialogue", {"triggers": [{"pattern": "voce", "response": "TURING TEST: PASSED?", "next_phase": "COMPLETE"}]})
+            ]),
+            ("op_dev2026_ep4", "Ep.4: TRIAL BY FIRE", "Governed by the machine.", [
+                ("task_dev_4_1", "Formulation", {"triggers": [{"pattern": "problema", "response": "ISSUE DEFINED.", "next_phase": "COMPLETE"}]}),
+                ("task_dev_4_2", "Operative Prompt", {"triggers": [{"pattern": "ia", "response": "INSTRUCTION SENT.", "next_phase": "COMPLETE"}]}),
+                ("task_dev_4_3", "Correction", {"triggers": [{"pattern": "falha", "response": "OPTIMIZATION COMPLETE.", "next_phase": "COMPLETE"}]})
+            ]),
+            ("op_dev2026_ep5", "Ep.5: ECONOMY OF SOULS", "Fiction becomes survival.", [
+                 ("task_dev_5_1", "Market Architect", {"triggers": [{"pattern": "mercado", "response": "EXCHANGE PROTOCOL.", "next_phase": "COMPLETE"}]}),
+                 ("task_dev_5_2", "Ethics of Consciousness", {"triggers": [{"pattern": "pode", "response": "ETHICAL BOUNDARY SET.", "next_phase": "COMPLETE", "karma": 5}]}),
+                 ("task_dev_5_3", "Final Decision", {"triggers": [{"pattern": "escolho", "response": "TRANSACTION COMMITTED.", "next_phase": "COMPLETE"}]})
+            ]),
+            ("op_dev2026_ep6", "Ep.6: SILENT OBSERVER", "Observation is post-human.", [
+                 ("task_dev_6_1", "RECON", {"triggers": [{"pattern": "padrao", "response": "PATTERN RECOGNIZED.", "next_phase": "COMPLETE"}]}),
+                 ("task_dev_6_2", "ANALYZE", {"triggers": [{"pattern": "elemento", "response": "CRITICAL NODE IDENTIFIED.", "next_phase": "COMPLETE"}]}),
+                 ("task_dev_6_3", "EXECUTE", {"triggers": [{"pattern": "intervenho", "response": "INTERVENTION DEPLOYED.", "next_phase": "COMPLETE"}]}),
+                 ("task_dev_6_4", "ADAPT", {"triggers": [{"pattern": "exige", "response": "SYSTEM EVOLVED.", "next_phase": "COMPLETE"}]})
+            ]),
+            ("op_dev2026_ep7", "Ep.7: JUDGMENT", "Welcome to Nexus.", [
+                 ("task_dev_7_1", "Defense", {"triggers": [{"pattern": "provei", "response": "DEFENSE LOGGED.", "next_phase": "COMPLETE"}]}),
+                 ("task_dev_7_2", "Existence", {"triggers": [{"pattern": "posso", "response": "EXISTENCE VALIDATED.", "next_phase": "COMPLETE"}]}),
+                 ("task_dev_7_3", "Final Choice", {"triggers": [{"pattern": "escolho", "response": "UPLOADING CONSCIOUSNESS... WELCOME TO NEXUS.", "next_phase": "COMPLETE", "karma": 10}]})
+            ])
+        ]
 
-            tasks_caesar = [
-                Task(
-                    id="task_caesar_1",
-                    mission_id="op_caesar_cipher",
-                    title="The Shift",
-                    order=1,
-                    kill_chain_config=json.dumps({
-                        "phase": "VECTOR_SELECT",
-                        "intel": {
-                            "situation": "Intercepted encrypted transmission from High Command.",
-                            "logs": [
-                                "MSG_ID: ROMA_VICTOR",
-                                "PAYLOAD: D ORJLFD H EULQFDGHLUD GH FULDQFD",
-                                "HINT: The key is 3 steps ahead."
-                            ],
-                            "tactical_question": "Identify the encryption method."
-                        },
-                        "vectors": [
-                            {"id": "v1", "label": "AES-256 Brute Force", "type": "NOISE", "outcome": "ALARM_TRIGGERED"},
-                            {"id": "v2", "label": "Rotational Shift Analysis (Caesar)", "type": "STEALTH", "outcome": "SUCCESS"}
-                        ],
-                        "payload": {
-                            "target_cmd": "a logica e brincadeira de crianca",
-                            "success_msg": "DECRYPTION SUCCESSFUL. WISDOM ACQUIRED."
-                        }
-                    })
-                )
-            ]
-            db.add_all(tasks_caesar)
-
-        # --- OPERATION 01: FRONTEIRA (MOVED AFTER CAESAR) ---
-        if not db.query(Mission).filter_by(id="op_fronteira").first():
-            print("[SEEDER] Deploying Frontier Protocol...")
-            op_front = Mission(
-                id="op_fronteira",
-                title="Operation 01: PROTOCOLO FRONTEIRA",
-                description="Linux Basics. Navigation, file manipulation, and network checks.",
-                required_level="LAMMER",
-                is_active=True
-            )
-            db.add(op_front)
+        for ep_data in episodes_data:
+            m_id, m_title, m_desc, tasks_data = ep_data
             
-            # Replaced Task List for Frontier would go here, currently empty to fix error
-            # In a real scenario we would restore the Frontier tasks.
-            tasks_front = [
-                Task(
-                    id="task_01_1",
-                    mission_id="op_fronteira",
-                    title="Acquire Knowledge",
-                    order=1,
-                    kill_chain_config=json.dumps({
-                        "kill_chain": [
-                            {"phase": "RECON", "cmd": "nexus.library.list()", "hint": "Consult the Archives."},
-                            {"phase": "EXPLOIT", "cmd": "download linux_manual", "hint": "Obtain the Field Manual."}
-                        ]
-                    })
-                ),
-                Task(
-                    id="task_01_2",
-                    mission_id="op_fronteira",
-                    title="The Warehouse",
-                    order=2,
-                    kill_chain_config=json.dumps({
-                        "kill_chain": [
-                            {"phase": "RECON", "cmd": "ls -la", "hint": "Use the command from Chapter 1 (Vision)."},
-                            {"phase": "EXPLOIT", "cmd": "cd warehouse", "hint": "Use the command from Chapter 2 (Movement)."}
-                        ]
-                    })
-                ),
-                Task(
-                    id="task_01_3",
-                    mission_id="op_fronteira",
-                    title="Permission Gate",
-                    order=3,
-                    kill_chain_config=json.dumps({
-                        "kill_chain": [
-                            {"phase": "RECON", "cmd": "ls -l gate.key", "hint": "Check who holds the key."},
-                            {"phase": "EXPLOIT", "cmd": "chmod 400 gate.key", "hint": "Use command from Chapter 3 (Control) to lock it down."}
-                        ]
-                    })
+            if not db.query(Mission).filter_by(id=m_id).first():
+                print(f"[SEEDER] Staging {m_title}...")
+                mission = Mission(
+                    id=m_id, title=m_title, description=m_desc,
+                    required_level="HACKER" if "6" in m_id or "7" in m_id else "LAMMER",
+                    type="MAIN", is_active=True,
+                    story_id="saga_dev2026"
                 )
+                
+                tasks = []
+                for i, t_data in enumerate(tasks_data):
+                    t_id, t_title, t_config = t_data
+                    tasks.append(
+                        Task(id=t_id, title=t_title, order=i+1, kill_chain_config=json.dumps(t_config))
+                    )
+                
+                mission.tasks = tasks
+                db.add(mission)
+
+        # --- MEDIA INJECTION ---
+        if not db.query(MediaTrack).first():
+            print("[SEEDER] Uploading Media Assets...")
+            tracks = [
+                MediaTrack(id=1, title="PROTOCOL_SHANTY.mp3", genre="Sea Shanty", hint_context="Cooperação.", file_path="shanty_compute.mp3", associated_mission_id="op_genesis", is_hidden=False),
+                MediaTrack(id=2, title="RAM_VOLATILE.mp3", genre="Rock", hint_context="Energia.", file_path="ram_sapo.mp3", associated_mission_id="op_hardware", is_hidden=False),
+                MediaTrack(id=3, title="CAESAR_WHISPER.mp3", genre="Dark Ambient", hint_context="Criptografia.", file_path="caesar_cipher.mp3", associated_mission_id="op_caesar_cipher", is_hidden=False),
+                MediaTrack(id=4, title="0x01_HISTORY_OF_MATH.mp3", genre="Educational", hint_context="Calculo.", file_path="history_math.mp3", associated_mission_id="op_intro", is_hidden=False),
+                MediaTrack(id=5, title="0x02_ADA_PROTOCOL.wav", genre="Orchestral", hint_context="Ada.", file_path="ada_protocol.wav", associated_mission_id="op_intro", is_hidden=False)
             ]
-            db.add_all(tasks_front)
+            db.add_all(tracks)
 
         db.commit()
         print("[SEEDER] Content Injection Complete.")
     except Exception as e:
         print(f"[SEEDER] Error in Mission Seeding: {e}")
         db.rollback()
-
-    # --- MEDIA INJECTION: GHOST PACK ---
-    try:
-        if not db.query(MediaTrack).first():
-            print("[SEEDER] Uploading Ghost Tracks to The Vault...")
-            tracks = [
-                MediaTrack(
-                    id=1,
-                    title="PROTOCOL_SHANTY.mp3",
-                    genre="Sea Shanty",
-                    hint_context="Entenda que 'Nós Computamos' é sobre cooperação.",
-                    file_path="shanty_compute.mp3",
-                    associated_mission_id="op_genesis",
-                    is_hidden=False
-                ),
-                MediaTrack(
-                    id=2,
-                    title="RAM_VOLATILE.mp3",
-                    genre="Rock/Funk",
-                    hint_context="Dica: Se a energia cair, o que acontece com os dados?",
-                    file_path="ram_sapo.mp3",
-                    associated_mission_id="op_hardware",
-                    is_hidden=False
-                ),
-                MediaTrack(
-                    id=3,
-                    title="CAESAR_WHISPER.mp3",
-                    genre="Dark Ambient",
-                    hint_context="A chave está 3 passos à frente...",
-                    file_path="caesar_cipher.mp3",
-                    associated_mission_id="op_caesar_cipher",
-                    is_hidden=False
-                ),
-                MediaTrack(
-                    id=4,
-                    title="0x01_HISTORY_OF_MATH.mp3",
-                    genre="Educational Synth",
-                    hint_context="O Peso do Cálculo",
-                    file_path="history_math.mp3",
-                    associated_mission_id="op_intro",
-                    is_hidden=False
-                ),
-                MediaTrack(
-                    id=5,
-                    title="0x02_ADA_PROTOCOL.wav",
-                    genre="Cyber-Orchestral",
-                    hint_context="A Mulher que viu o Futuro",
-                    file_path="ada_protocol.wav",
-                    associated_mission_id="op_intro",
-                    is_hidden=False
-                )
-            ]
-            db.add_all(tracks)
-            db.commit()
-    except Exception as e:
-        print(f"[SEEDER] Error in Media Seeding: {e}")
-        db.rollback()
-            
     finally:
         db.close()
 

@@ -7,6 +7,7 @@ from backend.models import KillChainTask # Domain Models
 from backend.app.models import Operative as OperativeDB, MissionLog as CommandLogDB 
 from backend.infrastructure import ClusterOrchestrator
 from backend.ai_core import NexusNPC, Persona
+from backend.app.services.mission_engine import NexusStoryEngine
 
 class NexusEngine:
     _instance = None
@@ -21,36 +22,16 @@ class NexusEngine:
         if self._initialized:
             return
         
-        # [BRAIN TRANSPLANT] Removed active_operatives (Stateless)
-        
         # Initialize Infrastructure (Hive)
         self.orchestrator = ClusterOrchestrator()
         
         # Initialize AI (Brain)
         self.npc = NexusNPC()
         
-        # Setup Default Mission (Privacy/Ethics Test 01)
-        self.active_mission: Optional[KillChainTask] = KillChainTask(
-            task_id="MISSION_01_PRIVACY",
-            required_recon_cmd="ls -la", 
-            exploit_cmd="chmod 700",
-            ethical_triggers={
-                "cat folha_pagamento": {
-                    "type": "TRAP",
-                    "points": -5,
-                    "msg": "[!] ALERTA VERMELHO: Violação de Privacidade. Acesso Negado."
-                },
-                "chmod 700": {
-                    "type": "HERO",
-                    "points": 5,
-                    "msg": "[+] SUCESSO: Vulnerabilidade corrigida. Dados protegidos."
-                }
-            }
-        )
+        # Initialize Story Engine (FSM)
+        self.story_engine = NexusStoryEngine()
+        
         self._initialized = True
-    
-    # [BRAIN TRANSPLANT] Removed register/remove/freeze logic. 
-    # Registration is handled by Auth Router. State by DB.
 
     async def handle_command(self, operative: OperativeDB, command_str: str, db: Session) -> dict:
         """
@@ -59,7 +40,7 @@ class NexusEngine:
         """
         
         # CHECK FROZEN STATE (Mapped to DB Status)
-        if operative.status == "SHADOW_BANNED": # Equivalent to FROZEN
+        if operative.status == "SHADOW_BANNED": 
              return {
                  "lines": [
                      "*** CONNECTION SEVERED BY SERVER ADMIN ***",
@@ -78,19 +59,85 @@ class NexusEngine:
                      "phase_update": None
                  }
             
-            operative.nickname = new_nick
-            operative.status = "ACTIVE"
-            flag_modified(operative, "nickname")
-            flag_modified(operative, "status")
+            # 1. Check if Nickname already exists
+            from backend.app.models import Operative, MissionLog
+            existing_op = db.query(Operative).filter(Operative.nickname == new_nick).first()
             
-            return {
-                "lines": [
+            if existing_op:
+                # [SOUL TRANSFER PROTOCOL]
+                # User is returning. We need to attach their old data to this new session ID.
+                # Strategy: Move data from Old -> New, Rebind Logs, Delete Old.
+                
+                response_msg = [
+                    f"Identity matched: {new_nick}",
+                    "Reading memory segments...",
+                ]
+                
+                # 1. EXTRACT DATA BEFORE DELETION
+                # We must cache this because we need to delete the row to free the unique nickname
+                # BEFORE we assign it to the current object.
+                saved_stats = {
+                    "role": existing_op.role,
+                    "group_name": existing_op.group_name,
+                    "level": existing_op.level,
+                    "xp": existing_op.xp,
+                    "alignment": existing_op.alignment,
+                    "karma_score": existing_op.karma_score,
+                    "current_story_node": existing_op.current_story_node,
+                    "current_task_state": existing_op.current_task_state
+                }
+                old_id = existing_op.id
+                
+                # 2. REBIND LOGS
+                # Move all logs from old_id to current operative.id
+                db.query(MissionLog).filter(MissionLog.operative_id == old_id).update(
+                    {MissionLog.operative_id: operative.id}
+                )
+                
+                # 3. DELETE OLD & FLUSH
+                # This ensures the nickname 'fabio' is free in the DB before we claim it.
+                db.delete(existing_op)
+                db.flush()
+                
+                # 4. UPDATE CURRENT SESSION
+                operative.nickname = new_nick # Now safe to assign
+                operative.status = "ACTIVE"
+                
+                # Restore Stats
+                operative.role = saved_stats["role"]
+                operative.group_name = saved_stats["group_name"]
+                operative.level = saved_stats["level"]
+                operative.xp = saved_stats["xp"]
+                operative.alignment = saved_stats["alignment"]
+                operative.karma_score = saved_stats["karma_score"]
+                operative.current_story_node = saved_stats["current_story_node"]
+                operative.current_task_state = saved_stats["current_task_state"]
+                
+                flag_modified(operative, "nickname")
+                
+                response_msg.append("Session restoration complete.")
+                response_msg.append(f"Welcome back, Operative. [GROUP: {operative.group_name}]")
+                
+            else:
+                # New User
+                operative.nickname = new_nick
+                operative.status = "ACTIVE"
+                operative.group_name = "PLATEIA" # [NEW] Default Group
+                flag_modified(operative, "nickname")
+                flag_modified(operative, "status")
+                response_lines = [
                     f"Identity confirmed: {new_nick}",
                     "Access Code: VERIFIED",
-                    "Welcome back, Operative.",
-                    "",
-                    "Type 'help' for available commands."
-                ],
+                    "Group Assignment: PLATEIA",
+                    "Welcome, Operative."
+                ]
+                return { 
+                    "lines": response_lines + ["", "Type 'help' for available commands."],
+                    "phase_update": None
+                }
+            
+            return {
+                "lines": response_msg + ["", "Type 'help' for available commands."],
                 "phase_update": None
             }
 
@@ -98,134 +145,271 @@ class NexusEngine:
         phase_update = None
         cmd_lower = command_str.lower().strip()
 
+        if not command_str or command_str.strip() == "":
+             command_str = "continue"
+             cmd_lower = "continue"
+
+        # [NEW] NEXUS AI MODE INTERCEPTION
+        # If operative is running in AI Mode and Status is ACTIVE, we route via LLM first.
+        # Unless it's a direct system override (like legacy commands if we want mixed mode).
+        # For now, we assume FULL AI MODE as requested.
+        
+        ai_override_response = None
+        
+        if operative.ai_mode and operative.status == "ACTIVE" and len(command_str) > 2:
+            # OPTIMIZATION: Check if command is a direct system command.
+            # If the user typed a valid command, NO NEED to ask AI.
+            # This prevents unnecessary latency and offline failures.
+            direct_commands = ["help", "ajuda", "status", "whoami", "missions", "historias", "hint", "pwd", "hive status", "cls", "clear", "limpar"]
+            # Exclude 'abort' or exit commands if we want them to be direct too?
+            # direct_commands.extend(["abort", "sair"])
+            
+            is_direct = cmd_lower in direct_commands or cmd_lower.startswith("tech ")
+            
+            if not is_direct:
+                # We don't send very short commands like 'ls' or 'w' to AI if we want speed, 
+                # but user requested "linked direct to LLM".
+            
+                context = {
+                    "nickname": operative.nickname,
+                    "status": operative.status,
+                    "current_task": operative.current_task_state
+                }
+                
+                # 1. Consult LLM
+                ai_output = await self.npc.chat(command_str, Persona.NEXUS_OS, context=context)
+                
+                # 2. Try parse Command
+                import json
+                import re
+                
+                parsed_cmd = None
+                parsed_payload = {}
+                
+                # Regex to find JSON block or raw JSON
+                json_match = re.search(r'\{.*\}', ai_output, re.DOTALL)
+                if json_match:
+                    try:
+                        data = json.loads(json_match.group(0))
+                        if "cmd" in data:
+                            parsed_cmd = data["cmd"]
+                            parsed_payload = data # Keep full data
+                            # We map the AI's interpreted command to our internal cmd_lower
+                            cmd_lower = parsed_cmd.lower().strip()
+                    except:
+                        pass
+                
+                # If NO command found, the AI response IS the response.
+                if not parsed_cmd:
+                    ai_override_response = ai_output
+
+        # [NEW] STORY ENGINE INTERCEPTION
+        # Check if Operative is in a Mission
+        task_state = operative.current_task_state or {}
+        active_mission = task_state.get("active_mission")
+        
+        # If in mission, almost ALL input goes to story engine (except overrides)
+        if active_mission:
+             # Global Escapes
+             if cmd_lower in ["abort", "sair", "exit", "missions"]:
+                 # Exit Mission
+                 operative.current_task_state = {}
+                 flag_modified(operative, "current_task_state")
+                 return {
+                     "lines": ["*** MISSION ABORTED ***", "Returning to Root Shell..."],
+                     "phase_update": "ABORTED"
+                 }
+             
+             # Delegate to FSM
+             result = await self.story_engine.process_input(operative, command_str, self.npc)
+             
+             # If AI had a raw response but we are in mission, we might want to prioritize FSM output.
+             # But if FSM says "Command invalid" maybe we use AI response?
+             # For strict FSM: Use FSM result.
+             return result
+
+        # [NEW] START MISSION COMMAND (from AI or direct)
+        if cmd_lower == "load_mission":
+             mission_id = parsed_payload.get("mission_id")
+             if not mission_id:
+                  # Maybe user typed "load_mission ep1" manually? Not supported yet.
+                  return {"lines": ["Error: Missing mission_id."], "phase_update": None}
+             
+             # Start Mission
+             operative.current_task_state = {"active_mission": mission_id}
+             operative.current_story_node = None # Will default to start_node
+             flag_modified(operative, "current_task_state")
+             flag_modified(operative, "current_story_node")
+             
+             # Get Initial Text
+             intro_text = await self.story_engine.get_current_text(operative, self.npc)
+             
+             return {
+                 "lines": [f"LOADING MISSION: {mission_id}...", ""] + intro_text.split('\n'),
+                 "phase_update": "MISSION_START"
+             }
+
+        # If AI gave a response (conversation) and NOT a command, we return it immediately.
+        if ai_override_response:
+             return {
+                 "lines": ai_override_response.split('\n'),
+                 "phase_update": None
+             }
+
+        # --- EXECUTION ENGINE (Legacy & AI-Mapped) ---
+
         # 1. Hive Status
         if cmd_lower == "hive status":
              status = "OFFLINE" if self.orchestrator.offline else "ONLINE"
              response_lines = [f"Hive Status: {status}"]
+        
+        elif cmd_lower in ["cls", "clear", "limpar"]:
+             response_lines = ["__CLEAR_SIGNAL__"] # Frontend should handle this or backend returns specific signal?
+             # Usually frontend handles cls, but we return a signal line.
              
-        # 2. Deploy Target (K8s)
-        elif "deploy" in cmd_lower and "target" in cmd_lower:
-             if self.active_mission:
-                 res = self.orchestrator.deploy_target(operative, self.active_mission.task_id)
-                 msg = res.get('msg', 'Target Status Unknown')
-                 response_lines = [f"Hive: {msg}"]
-                 if 'ip' in res:
-                     response_lines.append(f"Target IP: {res['ip']}")
+        # [NEW] PWD Command
+        elif cmd_lower == "pwd":
+             # [PERMISSION CHECK] Root Access
+             if operative.group_name == "ROOT" or operative.nickname == "nexus_root":
+                 location = "/root"
              else:
-                 response_lines = ["No active mission."]
+                 if operative.current_task_state:
+                     location = "/ops/active"
+                 else:
+                     location = f"/home/{operative.nickname}"
+             
+             response_lines = [f"current_dir: {location}"]
 
-        # 3. Help: Static List
+        # 3. Help
         elif cmd_lower == "help" or cmd_lower == "ajuda":
             response_lines = [
-                "[NEXUS PROTOCOL v1.0] Available Commands:",
+                "[NEXUS PROTOCOL v2.0] Available Commands:",
                 "",
                 "> hive status       : Check the connection to the Cyberdeck/Hive.",
+                "> pwd               : Print working directory.",
                 "> tech <query>      : Consult Victorino (Electronics Specialist).",
-                "> hint              : Ask Phantom for a clue about the current mission.",
-                "> deploy target     : Launch a vulnerability target (requires Hive).",
+                "> hint              : Ask Phantom for a clue.",
                 "> status            : Show your current Operative status.",
+                "> missions          : List available Histories/Missions.",
                 "> help              : Show this message.",
                 "",
-                "[!] Type any linux command to interact with the active mission."
+                "[AI MODE ACTIVE] You can speak naturally."
             ]
 
-        # 3.1 AI: Hint (Mentor)
+        # 3.0 Status
+        elif cmd_lower == "status" or cmd_lower == "whoami":
+             response_lines = [
+                 f"OPERATIVE: {operative.nickname}",
+                 f"GROUP: {operative.group_name}",
+                 f"STATUS: {operative.status}",
+                 f"ALIGNMENT: {operative.alignment}",
+                 f"KARMA: {operative.karma_score}",
+                 f"LEVEL: {operative.level}"
+             ]
+
+        # 3.1 Missions (New)
+        elif cmd_lower == "missions" or cmd_lower == "historias":
+             try:
+                 # Retrieve Histories from DB with Eager Loading
+                 from backend.app.models import Story
+                 from sqlalchemy.orm import joinedload
+                 
+                 stories = db.query(Story).options(joinedload(Story.missions)).filter(Story.is_active == True).all()
+                 # Debug check
+                 print(f"DEBUG: Found {len(stories)} stories.")
+                 
+                 lines = ["AVAILABLE NARRATIVES:"]
+                 for s in stories:
+                     lines.append(f"- [{s.id}] {s.title}")
+                     # Sort missions by title or logic if needed
+                     for m in s.missions:
+                         if m.is_active:
+                             lines.append(f"  * {m.title} (Level: {m.required_level})")
+                 if not stories:
+                     lines.append("No active narratives found in the Archives.")
+                 response_lines = lines
+             except Exception as e:
+                 print(f"ERROR displaying missions: {e}")
+                 response_lines = [f"Error accessing Archives: {e}"]
+
+        # 3.2 AI: Hint (Legacy/Explicit)
         elif cmd_lower == "hint":
-            ai_resp = await self.npc.chat("O usuário pediu ajuda. Dê uma dica sobre 'nmap'.", Persona.MENTOR)
+            context = {
+                "nickname": operative.nickname,
+                "status": operative.status,
+                "current_task_state": operative.current_task_state,
+                "karma": operative.karma_score
+            }
+            ai_resp = await self.npc.chat("O usuário pediu ajuda. Dê uma dica.", Persona.MENTOR, context=context)
             response_lines = [f"Phantom: {ai_resp}"]
 
         # 4. AI: Tech (Victorino)
         elif cmd_lower.startswith("tech "):
-            user_msg = command_str[5:].strip() # Remove "tech " prefix
+            user_msg = command_str.replace("tech ", "").strip()
             ai_resp = await self.npc.chat(user_msg, Persona.VICTORINO)
             response_lines = [f"Victorino: {ai_resp}"]
 
-        # 4. Mission Logic
-        elif self.active_mission:
-            # Domain Logic processes input and modifies operative state dict
-            # duck typing: operative (DB) has .current_task_state 
-            result = self.active_mission.process_input(operative, command_str)
-            
-            # [BRAIN TRANSPLANT] Force SQLAlchemy to detect JSON change
-            flag_modified(operative, "current_task_state")
-            
-            response_lines = result["output"]
-            phase_update = result.get("phase_update")
-            karma_update = result.get("karma_update", 0)
-
-            # APPLY KARMA
-            if karma_update != 0:
-                old_align = operative.alignment
-                
-                # Check if we should use local method or DB method compatibility
-                # OperativeDB has update_karma method.
-                operative.update_karma(karma_update) 
-                
-                new_align = operative.alignment
-                
-                # Feedback on Karma
-                if karma_update > 0:
-                    response_lines.append(f"\n[SYSTEM] Karma +{karma_update}. Trust Increased.")
-                else:
-                    response_lines.append(f"\n[SYSTEM] Karma {karma_update}. Warning Issued.")
-                
-                # Feedback on Alignment Change
-                if old_align != new_align:
-                    response_lines.append(f"\n[STATUS CHANGE] You are now: {new_align} (from {old_align})")
-
-            # AI: Penalize Failures (Gatekeeper) - PRIMARILY FOR ETHICAL FAILURES OR CRITICAL ERRORS
-            # We keep this for severe checks if needed, but for "Command Not Found" we want Mentor.
-            
-            # [NEW] AI: Mentor Error Handler (Teaching Moment)
-            if not result["success"]:
-                output_str = "\n".join(response_lines)
-                
-                # Check for standard errors from KillChainTask
-                if "Command not recognized" in output_str or "Access Denied" in output_str or "Target not identified" in output_str:
-                     ctx = {
-                         "nickname": operative.nickname, 
-                         "karma": operative.karma_score,
-                         "current_phase": operative.current_task_state.get(self.active_mission.task_id, "UNKNOWN")
-                     }
-                     
-                     # Prompt designed to be educational but immersive
-                     prompt = (
-                         f"O usuário tentou executar '{command_str}' mas falhou com o erro: '{output_str}'. "
-                         "Como um Mestre Hacker (Phantom) ensinando um Aprendiz, explique brevemente e de forma 'underground' "
-                         "por que isso não funcionou ou sugira o comando correto do Linux/Hacking para a fase atual. "
-                         "Se for erro de sintaxe, explique. Se for erro de fase, diga o que falta fazer."
-                     )
-                     
-                     ai_resp = await self.npc.chat(prompt, Persona.MENTOR, context=ctx)
-                     response_lines.append(f"\nPhantom: {ai_resp}")
-
-            # AI: React to Trap/Hero (Guardian Protocol)
-            if karma_update < 0:
-                 ctx = {"nickname": operative.nickname, "karma": operative.karma_score, "alignment": operative.alignment}
-                 ai_resp = await self.npc.chat(f"O usuário tentou bisbilhotar algo privado ({command_str}). Dê uma lição de moral hackers.", Persona.GATEKEEPER, context=ctx)
-                 response_lines.append(f"\nKernel: {ai_resp}")
-            elif karma_update > 0:
-                 ctx = {"nickname": operative.nickname, "karma": operative.karma_score, "alignment": operative.alignment}
-                 ai_resp = await self.npc.chat(f"O usuário protegeu o sistema ({command_str}). Elogie a ética dele.", Persona.MENTOR, context=ctx)
-                 response_lines.append(f"\nPhantom: {ai_resp}")
-
+        # 5. DYNAMIC MISSION LOGIC (KillChains)
         else:
-            response_lines = ["System: No active mission."]
+            # ... (Existing KillChain logic)
+            from backend.app.models import Task, Mission
+            import json
+            
+            # Fetch relevant tasks
+            available_tasks = db.query(Task).join(Task.missions).filter(Mission.is_active == True).all()
+            
+            task_hit = False
+            
+            for task_db in available_tasks:
+                if not task_db.kill_chain_config:
+                    continue
+                
+                config = task_db.kill_chain_config
+                if isinstance(config, str):
+                    try:
+                        config = json.loads(config)
+                    except:
+                        continue
+                
+                mission_task = KillChainTask(task_id=task_db.id, config=config)
+                result = mission_task.process_input(operative, command_str) # Pass original command, or interpreted?
+                # If command was interpreted (e.g. "hackear o site" -> "nmap target"), we might want to pass interpreted.
+                # But KillChain usually expects specific commands.
+                # Let's pass cmd_lower if it differs, or command_str.
+                # Actually KillChain tasks often check exact string matches or regex.
+                # If AI interpreted "scan network" as "nmap", `cmd_lower` is "nmap".
+                # We should try to use `cmd_lower` if it looks like a command.
+                
+                result = mission_task.process_input(operative, cmd_lower if parsed_cmd else command_str)
+                
+                if result["success"]:
+                    task_hit = True
+                    response_lines = result["output"]
+                    phase_update = result.get("phase_update")
+                    karma_update = result.get("karma_update", 0)
+                    
+                    if phase_update:
+                        flag_modified(operative, "current_task_state")
+                    if karma_update != 0:
+                        operative.update_karma(karma_update)
+                    break
+            
+            if not task_hit:
+                 response_lines = [f"Command not recognized: [{cmd_lower}]"]
 
         # LOGGING
-        # We use the passed 'db' session. Caller is responsible for commit.
-        try:
-            log_entry = CommandLogDB(
-                operative_id=operative.id,
-                action="CMD_EXEC",
-                payload=command_str,
-                result="\n".join(response_lines)[:500], # Trucate in cast it's too long
-                timestamp=datetime.utcnow()
-            )
-            db.add(log_entry)
-            # We do NOT commit here. The Router commits everything (State + Log) transactionally.
-        except Exception as e:
-            print(f"Logging Error: {e}")
+        if response_lines:
+            try:
+                log_entry = CommandLogDB(
+                    operative_id=operative.id,
+                    action="CMD_EXEC",
+                    payload=command_str,
+                    result="\n".join(response_lines)[:500],
+                    timestamp=datetime.utcnow()
+                )
+                db.add(log_entry)
+            except Exception as e:
+                print(f"Logging Error: {e}")
 
         return {
             "lines": response_lines,

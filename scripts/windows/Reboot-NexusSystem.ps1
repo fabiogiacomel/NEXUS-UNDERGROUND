@@ -22,14 +22,16 @@ Write-Host ""
 Write-Host "[*] COOLING DOWN (5s)..." -ForegroundColor Cyan
 Start-Sleep -Seconds 5
 
+$ErrorActionPreference = "Continue" # Ensure script continues on non-fatal errors
+
 # 3. START
 Write-Host ""
 Write-Host "[*] INITIATING START SEQUENCER..." -ForegroundColor Green
 try {
     & "$PSScriptRoot\Start-NexusSystem.ps1"
-    # O Start-NexusSystem já deve abrir o Terminal, então este script pode terminar.
 }
 catch {
-    Write-Host "[!] ERROR STARTING SYSTEM: $_" -ForegroundColor Red
+    Write-Host "[!] ERROR STARTING SYSTEM: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "    Details: $_" -ForegroundColor DarkRed
     Pause
 }

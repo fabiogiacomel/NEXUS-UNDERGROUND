@@ -23,6 +23,12 @@
             <v-icon color="secondary" size="large">mdi-laptop</v-icon>
             <span class="text-caption">Notebook</span>
         </div>
+        <!-- Scroll: Nexus Alexandria -->
+        <div class="inventory-item" @click="openLibrary">
+            <v-icon color="#D4AF37" size="large">mdi-script-text-outline</v-icon>
+             <!-- Using Gold color for Papyrus feel -->
+            <span class="text-caption" style="color: #D4AF37;">Scroll</span>
+        </div>
         <div class="inventory-item disabled">
             <v-icon color="grey" size="large">mdi-tools</v-icon>
             <span class="text-caption">Tools</span>
@@ -34,7 +40,9 @@
 <script setup>
 import { ref } from 'vue'
 import { useDraggable } from '@vueuse/core'
+import { useRouter } from 'vue-router'
 
+const router = useRouter()
 const backpackRef = ref(null)
 const isOpen = ref(false)
 
@@ -56,6 +64,11 @@ const openNotebook = () => {
     emit('open-amp')
     isOpen.value = false // Auto close after selection
 }
+
+const openLibrary = () => {
+    router.push('/library')
+    isOpen.value = false
+}
 </script>
 
 <style scoped>
@@ -64,17 +77,22 @@ const openNotebook = () => {
     z-index: 9990;
     cursor: move;
     display: flex;
-    flex-direction: column-reverse; /* Items appear above btn */
+    flex-direction: column;
     align-items: center;
-    gap: 10px;
+    /* Remove gap, handle spacing via absolute pos */
 }
 
 .backpack-btn {
     border: 2px solid #00E676; /* Hacker Green (Primary) */
     box-shadow: 0 0 15px rgba(0, 230, 118, 0.4);
+    z-index: 2; /* Ensure button receives clicks */
 }
 
 .inventory-grid {
+    position: absolute;
+    bottom: 100%; /* Anchor to top of button */
+    margin-bottom: 15px; /* Gap */
+    
     background: rgba(0,0,0,0.9);
     border: 1px solid #333;
     border-radius: 12px;
@@ -83,7 +101,12 @@ const openNotebook = () => {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     backdrop-filter: blur(5px);
-    margin-bottom: 10px;
+    
+    /* Center horizontally relative to button */
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content; /* Ensure grid fits items */
+    z-index: 1;
 }
 
 .inventory-item {

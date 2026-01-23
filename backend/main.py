@@ -101,6 +101,11 @@ async def terminal_input(sid, data):
              db.add(op)
              db.commit()
         
+        print(f"--- TERMINAL INPUT DEBUG ---")
+        print(f"SID: {sid}")
+        print(f"OP: {op.nickname} | STATUS: {op.status}")
+        print(f"CMD RAW: '{cmd}'")
+        
         # Process (Stateless)
         response = await engine.handle_command(op, cmd, db)
         
