@@ -1,37 +1,78 @@
-# NEXUS UNDERGROUND - SYSTEM PROTOCOLS
+# NEXUS UNDERGROUND [v2.0]
 
-## 📡 SYSTEM ACCESS POINTS
+> "The Grid is alive. We are the ghosts in the machine."
 
-| Interface | Role | URL | Description |
-|-----------|------|-----|-------------|
-| **UPLINK** | Operative (Mobile) | `http://[IP]:5173/uplink` | Interface de entrada. Boot, Registro e Execução de Missões. |
-| **CENTRAL COMMAND** | Architect (Projector) | `http://[IP]:5173/central-command` | War Room. Mapa Tático, Telemetria e Painel do Regente (Conductor). |
-| **SHADOW OPS** | SysAdmin (Mobile) | `http://[IP]:5173/shadow-ops` | Monitoramento em tempo real e Julgamento Ético (Add/Remove Karma). |
-| **API DOCS** | Developer | `http://localhost:8000/docs` | Swagger Interface para testar Endpoints do Backend. |
-
-### 🔑 Default Credentials
-*   **Unit Code:** `777` (Default Alpha)
-*   **Admin Access:** No auth required for local Shadow Ops/Central Command (yet).
-
-### 🚀 Quick Start
-### 🚀 Quick Start
-1.  Run `scripts/windows/Start-NexusSystem.ps1`
-2.  Open **Central Command** on the Projector.
-3.  Create a Unit (e.g., "Alpha") in the **Conductor Panel**.
-4.  Generate QR Code.
-5.  Operatives scan and join via **Uplink**.
+**Nexus Underground** is an immersive, terminal-based hacking simulator powered by a local Large Language Model (LLM) and a deterministic Story Engine. It blends narrative storytelling with real-world cybersecurity concepts.
 
 ---
 
-## 🛠️ ARCHITECTURE
+## 🏗️ SYSTEM ARCHITECTURE (OPS-STD-v2.0)
 
-*   **Backend:** Python / FastAPI / SQLAlchemy / Ollama
-*   **Frontend:** Vue 3 / Vite
-*   **Database:** SQLite (`nexus.db`)
-*   **AI:** Ollama (Local LLM) -> `Nexus Zero`
+The system runs entirely in a containerized environment (Docker), ensuring consistency and isolation.
 
-## 📂 DIRECTORY STRUCTURE
-*   `/backend` - API and Game Logic
-*   `/frontend` - Vue Application
-*   `/scripts` - Installation & Maintenance Scripts (Windows/Linux/Mac)
-*   `/k8s` - Kubernetes Manifests (The Hive)
+*   **Core (Backend):** Python 3.9 + FastAPI (Asynchronous Engine)
+*   **Shell (Frontend):** Vue 3 + Vite + Xterm.js (Cyberpunk Interface)
+*   **Memory (Database):** PostgreSQL 16 + pgvector (Data & Vector Store)
+*   **Brain (AI):** Ollama (Running `llama3.1`)
+*   **Narrative:** Custom FSM (Finite State Machine) Engine powered by JSON "Cartridges".
+
+---
+
+## 🚀 GETTING STARTED
+
+### Prerequisites
+*   Docker & Docker Compose
+*   A soul willing to hack.
+
+### Deployment (Windows/Linux)
+1.  **Initialize the System:**
+    ```powershell
+    ./scripts/windows/Nexus-Console.ps1
+    # or
+    docker compose up --build -d
+    ```
+2.  **Access the Shell:**
+    Open `http://localhost:5173` in your browser.
+3.  **Identify Yourself:**
+    Type your nickname to log in.
+    *   *First time?* You will be registered as a CIVILIAN.
+    *   *Returning?* Your stats and session will be restored.
+
+---
+
+## 🌌 STORY ENGINE (FSM)
+
+The narrative is driven by the **Nexus Story Engine**, a hybrid system that combines deterministic logic with AI improvisation.
+
+1.  **The "Cartridge" (JSON):** Missions are defined in strict JSON files (`backend/app/data/missions/`). They act as the "rails" of the story, defining states, valid inputs, and transitions.
+2.  **The "Renderer" (AI):** The AI (NexusNPC) reads the static text from the JSON and "performs" it, rewriting the output to match the persona (e.g., Victorino, Phantom) and the current context.
+3.  **The "Controller" (Logic):** Python code handles the state transitions, ensuring the user cannot break the game logic, while the AI ensures the user never gets bored.
+
+---
+
+## 📡 COMMAND REFERENCE
+
+| Command | Description |
+| :--- | :--- |
+| `help` | Lists available commands. |
+| `missions` | Lists available narrative episodes (e.g., Ep.1 Boot Sequence). |
+| `status` | Shows your current Operative profile (XP, Karma, Group). |
+| `tech <query>` | Asks 'Victorino' (Electronics Expert) for technical help. |
+| `hint` | Asks 'Phantom' (Hacker Mentor) for a tactical clue. |
+| `cls` / `clear` | Wipes the terminal screen. |
+| `load_mission` | (Hidden) Triggered by AI to start a narrative sequence. |
+
+---
+
+## 📂 PROJECT STRUCTURE
+
+*   `backend/` - The Brain (FastAPI, Engine, AI integration).
+*   `frontend/` - The Visage (Vue, Terminal Emulator).
+*   `_ARCHIVE/` - Legacy systems (v1.0) and deprecated assets.
+*   `scripts/` - Maintenance and deployment utilities.
+*   `docker-compose.yml` - Infrastructure definition.
+
+---
+
+*System Version: 2.0.1 (Genesis Update)*
+*Status: ONLINE*
