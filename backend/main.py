@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware # [NEW] CORS Support
 import socketio
-from backend.engine import NexusEngine
+
 from backend.app.database import init_db, SessionLocal
 from backend.seeder import seed_db
 from backend.app.routers import mission_router, auth_router, admin_router
@@ -51,8 +51,9 @@ app.mount("/media", StaticFiles(directory=media_path), name="media")
 sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins='*')
 socket_app = socketio.ASGIApp(sio, app)
 
-# Singleton Engine
-engine = NexusEngine()
+# Singleton Engine (Kernel)
+from backend.nexus.core.kernel import NexusKernel
+engine = NexusKernel()
 
 @app.get("/status")
 async def status():
@@ -107,7 +108,7 @@ async def terminal_input(sid, data):
         print(f"CMD RAW: '{cmd}'")
         
         # Process (Stateless)
-        response = await engine.handle_command(op, cmd, db)
+        response = await engine.input(cmd, op, db)
         
         # Save State
         db.commit()

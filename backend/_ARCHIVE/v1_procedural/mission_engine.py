@@ -84,7 +84,7 @@ class NexusStoryEngine:
         if not node:
              return {"lines": ["Erro de Sincronia: Nó de história inválido."], "phase_update": None}
 
-        # Normalize Input
+        # Normalize Input - Keep original for keyword search, standard cleaning for commands
         clean_input = user_input.lower().strip()
         
         # --- LOGIC: FSM Transitions ---
@@ -98,12 +98,53 @@ class NexusStoryEngine:
 
         valid_inputs = node.get("valid_inputs", {})
         
-        # 2. Check Valid Transition
-        # We check if input is IN the keys
-        # TODO: Support simplified matching or synonyms? For now exact match on key.
+        # [PRIORITY 1] HIDDEN KNOWLEDGE LAYER (The "Ask It" Path)
+        # We check this FIRST to see if user is asking a question about a command.
+        # This prevents "boot o que é" from triggering the transition "boot".
+        hidden_knowledge = node.get("hidden_knowledge", [])
+        for secret in hidden_knowledge:
+            # Check if ANY keyword is in user input (Partial Match)
+            # Filter out empty strings to avoid false positives
+            keywords = [k for k in secret.get("keywords", []) if k and k.strip()]
+            
+            if any(k in clean_input for k in keywords):
+                # BINGO! Found a secret.
+                response_text = secret.get("response", "Segredo desbloqueado.")
+                reward_xp = secret.get("reward_xp", 0)
+                
+                # Apply Reward
+                if reward_xp > 0:
+                    operative.xp += reward_xp
+                    operative.update_karma(5) # Small karma boost for curiosity
+                    attributes.flag_modified(operative, "xp")
+                    attributes.flag_modified(operative, "karma_score")
+                    
+                    response_text += f"\n\n[SYSTEM] Hidden Lore Discovered: +{reward_xp} XP"
+                
+                # If stay_in_state is True (default), we return here and DON'T advance.
+                if secret.get("stay_in_state", True):
+                    return {
+                        "lines": response_text.split('\n'),
+                        "phase_update": None,
+                        "karma_update": 0 # Handled above directly
+                    }
+
+        # [PRIORITY 2] DIRECT COMMAND EXECUTION (The "Do It" Path)
+        # If user typed ONLY the command (e.g. "boot", "iniciar"), we execute.
         
         next_node_id = valid_inputs.get(clean_input)
         
+        if next_node_id:
+            # CHECK: Only allow transition if the input is reasonably short or an exact command match
+            # Actually, because we strip(), "boot " becomes "boot". 
+            # But "boot something" remains "boot something".
+            # So `valid_inputs.get` behaves correctly for exact matches only.
+            pass # We proceed to transition logic below
+            
+        else:
+             pass # Fallthrough to Invalid Transition logic
+
+        # [PRIORITY 3] TRANSITION EXECUTION (Actually moving)
         if next_node_id:
             # TRANSITION!
             operative.current_story_node = next_node_id

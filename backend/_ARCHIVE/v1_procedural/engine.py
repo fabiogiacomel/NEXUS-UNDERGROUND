@@ -203,15 +203,103 @@ class NexusEngine:
                 if not parsed_cmd:
                     ai_override_response = ai_output
 
-        # [NEW] STORY ENGINE INTERCEPTION
+        # [STEP 1] GLOBAL COMMANDS (Always Active)
+        # These commands bypass mission logic to ensure the user is never stuck.
+        
+        # 1. Hive Status
+        if cmd_lower == "hive status":
+             status = "OFFLINE" if self.orchestrator.offline else "ONLINE"
+             return {"lines": [f"Hive Status: {status}"], "phase_update": None}
+        
+        # 2. Clear Screen
+        elif cmd_lower in ["cls", "clear", "limpar"]:
+             return {"lines": ["__CLEAR_SIGNAL__"], "phase_update": None}
+             
+        # 3. PWD
+        elif cmd_lower == "pwd":
+             # [PERMISSION CHECK] Root Access
+             if operative.group_name == "ROOT" or operative.nickname == "nexus_root":
+                 location = "/root"
+             else:
+                 if operative.current_task_state:
+                     location = "/ops/active"
+                 else:
+                     location = f"/home/{operative.nickname}"
+             return {"lines": [f"current_dir: {location}"], "phase_update": None}
+
+        # 4. Help (Global Manual)
+        elif cmd_lower == "help" or cmd_lower == "ajuda":
+            return {
+                "lines": [
+                "[NEXUS PROTOCOL v2.0] Available Commands:",
+                "",
+                "> hive status       : Check the connection to the Cyberdeck/Hive.",
+                "> pwd               : Print working directory.",
+                "> tech <query>      : Consult Victorino (Electronics Specialist).",
+                "> hint              : Ask Phantom for a clue.",
+                "> status            : Show your current Operative status.",
+                "> missions          : List available Histories/Missions.",
+                "> help              : Show this message.",
+                "",
+                "[AI MODE ACTIVE] You can speak naturally."
+                ],
+                "phase_update": None
+            }
+
+        # 5. Status
+        elif cmd_lower == "status" or cmd_lower == "whoami":
+             return {
+                 "lines": [
+                 f"OPERATIVE: {operative.nickname}",
+                 f"GROUP: {operative.group_name}",
+                 f"STATUS: {operative.status}",
+                 f"ALIGNMENT: {operative.alignment}",
+                 f"KARMA: {operative.karma_score}",
+                 f"LEVEL: {operative.level}"
+                 ],
+                 "phase_update": None
+             }
+
+        # 6. Missions List
+        elif cmd_lower == "missions" or cmd_lower == "historias":
+             try:
+                 # Retrieve Histories from DB with Eager Loading
+                 from backend.app.models import Story
+                 from sqlalchemy.orm import joinedload
+                 
+                 stories = db.query(Story).options(joinedload(Story.missions)).filter(Story.is_active == True).all()
+                 # Debug check
+                 print(f"DEBUG: Found {len(stories)} stories.")
+                 
+                 lines = ["AVAILABLE NARRATIVES:"]
+                 for s in stories:
+                     lines.append(f"- [{s.id}] {s.title}")
+                     # Sort missions by title or logic if needed
+                     for m in s.missions:
+                         if m.is_active:
+                             lines.append(f"  * {m.title} (Level: {m.required_level})")
+                 if not stories:
+                     lines.append("No active narratives found in the Archives.")
+                 
+                 # Exit current mission context if listing missions?
+                 # Probably yes, to allow switching.
+                 operative.current_task_state = {}
+                 flag_modified(operative, "current_task_state")
+                 
+                 return {"lines": lines, "phase_update": "MENU_OPEN"}
+             except Exception as e:
+                 print(f"ERROR displaying missions: {e}")
+                 return {"lines": [f"Error accessing Archives: {e}"], "phase_update": None}
+
+        # [STEP 2] STORY ENGINE INTERCEPTION
         # Check if Operative is in a Mission
         task_state = operative.current_task_state or {}
         active_mission = task_state.get("active_mission")
         
-        # If in mission, almost ALL input goes to story engine (except overrides)
+        # If in mission, input goes to story engine (unless it was a global command above)
         if active_mission:
              # Global Escapes
-             if cmd_lower in ["abort", "sair", "exit", "missions"]:
+             if cmd_lower in ["abort", "sair", "exit"]:
                  # Exit Mission
                  operative.current_task_state = {}
                  flag_modified(operative, "current_task_state")
@@ -222,10 +310,6 @@ class NexusEngine:
              
              # Delegate to FSM
              result = await self.story_engine.process_input(operative, command_str, self.npc)
-             
-             # If AI had a raw response but we are in mission, we might want to prioritize FSM output.
-             # But if FSM says "Command invalid" maybe we use AI response?
-             # For strict FSM: Use FSM result.
              return result
 
         # [NEW] START MISSION COMMAND (from AI or direct)
@@ -256,102 +340,36 @@ class NexusEngine:
                  "phase_update": None
              }
 
-        # --- EXECUTION ENGINE (Legacy & AI-Mapped) ---
-
-        # 1. Hive Status
-        if cmd_lower == "hive status":
-             status = "OFFLINE" if self.orchestrator.offline else "ONLINE"
-             response_lines = [f"Hive Status: {status}"]
+        # 7. AI: Tech (Victorino) - Global context
+        # Check if we are here. If we are here, it means:
+        # 1. Not a Global Command
+        # 2. Not in a Mission (or Mission passed through? No, mission returns)
+        # So this is CIVILIAN MODE or ROOT SHELL interactions.
         
-        elif cmd_lower in ["cls", "clear", "limpar"]:
-             response_lines = ["__CLEAR_SIGNAL__"] # Frontend should handle this or backend returns specific signal?
-             # Usually frontend handles cls, but we return a signal line.
-             
-        # [NEW] PWD Command
-        elif cmd_lower == "pwd":
-             # [PERMISSION CHECK] Root Access
-             if operative.group_name == "ROOT" or operative.nickname == "nexus_root":
-                 location = "/root"
-             else:
-                 if operative.current_task_state:
-                     location = "/ops/active"
-                 else:
-                     location = f"/home/{operative.nickname}"
-             
-             response_lines = [f"current_dir: {location}"]
+        if cmd_lower.startswith("tech "):
+            user_msg = command_str.replace("tech ", "").strip()
+            # If not connected to AI?
+            ai_resp = await self.npc.chat(user_msg, Persona.VICTORINO)
+            return {"lines": [f"Victorino: {ai_resp}"], "phase_update": None}
 
-        # 3. Help
-        elif cmd_lower == "help" or cmd_lower == "ajuda":
-            response_lines = [
-                "[NEXUS PROTOCOL v2.0] Available Commands:",
-                "",
-                "> hive status       : Check the connection to the Cyberdeck/Hive.",
-                "> pwd               : Print working directory.",
-                "> tech <query>      : Consult Victorino (Electronics Specialist).",
-                "> hint              : Ask Phantom for a clue.",
-                "> status            : Show your current Operative status.",
-                "> missions          : List available Histories/Missions.",
-                "> help              : Show this message.",
-                "",
-                "[AI MODE ACTIVE] You can speak naturally."
-            ]
-
-        # 3.0 Status
-        elif cmd_lower == "status" or cmd_lower == "whoami":
-             response_lines = [
-                 f"OPERATIVE: {operative.nickname}",
-                 f"GROUP: {operative.group_name}",
-                 f"STATUS: {operative.status}",
-                 f"ALIGNMENT: {operative.alignment}",
-                 f"KARMA: {operative.karma_score}",
-                 f"LEVEL: {operative.level}"
-             ]
-
-        # 3.1 Missions (New)
-        elif cmd_lower == "missions" or cmd_lower == "historias":
-             try:
-                 # Retrieve Histories from DB with Eager Loading
-                 from backend.app.models import Story
-                 from sqlalchemy.orm import joinedload
-                 
-                 stories = db.query(Story).options(joinedload(Story.missions)).filter(Story.is_active == True).all()
-                 # Debug check
-                 print(f"DEBUG: Found {len(stories)} stories.")
-                 
-                 lines = ["AVAILABLE NARRATIVES:"]
-                 for s in stories:
-                     lines.append(f"- [{s.id}] {s.title}")
-                     # Sort missions by title or logic if needed
-                     for m in s.missions:
-                         if m.is_active:
-                             lines.append(f"  * {m.title} (Level: {m.required_level})")
-                 if not stories:
-                     lines.append("No active narratives found in the Archives.")
-                 response_lines = lines
-             except Exception as e:
-                 print(f"ERROR displaying missions: {e}")
-                 response_lines = [f"Error accessing Archives: {e}"]
-
-        # 3.2 AI: Hint (Legacy/Explicit)
-        elif cmd_lower == "hint":
+        # 8. AI: Hint - Global context
+        # If user asks hint outside a mission, Phantom gives general advice.
+        if cmd_lower == "hint":
             context = {
                 "nickname": operative.nickname,
                 "status": operative.status,
                 "current_task_state": operative.current_task_state,
                 "karma": operative.karma_score
             }
-            ai_resp = await self.npc.chat("O usuário pediu ajuda. Dê uma dica.", Persona.MENTOR, context=context)
-            response_lines = [f"Phantom: {ai_resp}"]
-
-        # 4. AI: Tech (Victorino)
-        elif cmd_lower.startswith("tech "):
-            user_msg = command_str.replace("tech ", "").strip()
-            ai_resp = await self.npc.chat(user_msg, Persona.VICTORINO)
-            response_lines = [f"Victorino: {ai_resp}"]
-
-        # 5. DYNAMIC MISSION LOGIC (KillChains)
-        else:
-            # ... (Existing KillChain logic)
+            ai_resp = await self.npc.chat("O usuário pediu ajuda genérica. Dê uma dica sobre o sistema Nexus.", Persona.MENTOR, context=context)
+            return {"lines": [f"Phantom: {ai_resp}"], "phase_update": None}
+            
+        # 9. Dynamic Mission Logic (KillChains) - LEGACY SUPPORT
+        # Only if NOT in a Story Engine Mission
+        # ... (Existing KillChain logic can stay or be removed. Keeping for backward compat if needed)
+        
+        if not active_mission:
+             # ... (Existing KillChain logic)
             from backend.app.models import Task, Mission
             import json
             
@@ -372,14 +390,9 @@ class NexusEngine:
                         continue
                 
                 mission_task = KillChainTask(task_id=task_db.id, config=config)
-                result = mission_task.process_input(operative, command_str) # Pass original command, or interpreted?
-                # If command was interpreted (e.g. "hackear o site" -> "nmap target"), we might want to pass interpreted.
-                # But KillChain usually expects specific commands.
-                # Let's pass cmd_lower if it differs, or command_str.
-                # Actually KillChain tasks often check exact string matches or regex.
-                # If AI interpreted "scan network" as "nmap", `cmd_lower` is "nmap".
-                # We should try to use `cmd_lower` if it looks like a command.
                 
+                # Check match
+                # process_input usually checks regex match inside
                 result = mission_task.process_input(operative, cmd_lower if parsed_cmd else command_str)
                 
                 if result["success"]:
@@ -392,26 +405,19 @@ class NexusEngine:
                         flag_modified(operative, "current_task_state")
                     if karma_update != 0:
                         operative.update_karma(karma_update)
-                    break
-            
-            if not task_hit:
-                 response_lines = [f"Command not recognized: [{cmd_lower}]"]
-
-        # LOGGING
-        if response_lines:
-            try:
-                log_entry = CommandLogDB(
-                    operative_id=operative.id,
-                    action="CMD_EXEC",
-                    payload=command_str,
-                    result="\n".join(response_lines)[:500],
-                    timestamp=datetime.utcnow()
-                )
-                db.add(log_entry)
-            except Exception as e:
-                print(f"Logging Error: {e}")
-
-        return {
-            "lines": response_lines,
-            "phase_update": phase_update
-        }
+                    
+                    return {
+                        "lines": response_lines,
+                        "phase_update": phase_update
+                    }
+                    
+        # If we reached here, and we have an AI response from earlier (Conversation), return it.
+        # This handles random chat like "hello nexus"
+        if ai_override_response:
+             return {
+                 "lines": ai_override_response.split('\n'),
+                 "phase_update": None
+             }
+             
+        # FALLBACK
+        return {"lines": [f"Command not recognized: [{cmd_lower}]"], "phase_update": None}

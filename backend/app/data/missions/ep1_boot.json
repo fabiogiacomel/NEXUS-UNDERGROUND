@@ -4,18 +4,46 @@
   "initial_state": "start_node",
   "states": {
     "start_node": {
-      "text": "O terminal pisca com um cursor verde. O sistema principal está offline. Victorino grita no rádio: 'Operativo, inicie o boot agora!'",
+      "text": "O terminal pisca. O silício está frio. Victorino grita no rádio: 'Operativo, inicie o boot agora!'",
       "type": "interaction",
+      
       "valid_inputs": {
         "boot": "boot_process",
         "iniciar": "boot_process",
-        "start": "boot_process",
-        "help": "hint_node"
+        "start": "boot_process"
       },
-      "fallback_response": "Comando inválido. O terminal só aceita comandos de sistema. Tente 'boot' ou 'iniciar'."
+
+      "hidden_knowledge": [
+        {
+            "id": "tech_sequence_flow",
+            "keywords": ["processo", "sequencia", "fluxo", "como funciona", "resumo", "passo a passo", "ordem", "cadeia"],
+            "response": "[VICTORINO]: O fluxo sagrado é: Energia -> BIOS (Hardware) -> POST (Teste) -> MBR (Mapa do Disco) -> GRUB (Gerenciador) -> KERNEL (O Chefe). É uma corrida de bastão onde ninguém pode tropeçar.",
+            "reward_xp": 100
+        },
+        {
+            "id": "tech_bios_post",
+            "keywords": ["bios", "uefi", "post", "auto testa", "teste", "hardware"],
+            "response": "[VICTORINO]: BIOS/POST é o reflexo incondicionado. Antes de pensar, a máquina checa se tem corpo (Memória, CPU, Vídeo). Sem hardware, não há software.",
+            "reward_xp": 40
+        },
+        {
+            "id": "tech_mbr_grub",
+            "keywords": ["mbr", "grub", "loader", "setor zero", "lilo"],
+            "response": "[VICTORINO]: O MBR diz ONDE está o sistema. O GRUB diz QUAL sistema carregar. Eles são os porteiros do Kernel. Se você apagar o GRUB, o Linux existe mas não acorda.",
+            "reward_xp": 50
+        },
+        {
+            "id": "concept_boot_def",
+            "keywords": ["o que é boot", "significado de boot", "conceito", "bootstrap"],
+            "response": "[VICTORINO]: 'Boot' vem de 'Bootstrap'. É a ideia física impossível de se levantar puxando os próprios cadarços. O computador faz isso: um código burro carrega um código esperto, que carrega o gênio (Kernel).",
+            "reward_xp": 20
+        }
+      ],
+
+      "fallback_response": "Comando inválido. O terminal só aceita comandos de sistema. Tente explicar o conceito ou digitar 'boot'."
     },
     "hint_node": {
-      "text": "Dica Tática: Tente usar o comando 'boot' ou 'iniciar' para acordar o kernel.",
+      "text": "Dica Tática: Tente usar o comando 'boot' ou 'iniciar' para acordar o kernel. Se quiser impressionar, pergunte sobre a BIOS, MBR ou GRUB.",
       "type": "interaction",
       "valid_inputs": {
         "boot": "boot_process",
