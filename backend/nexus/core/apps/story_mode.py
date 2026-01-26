@@ -2,6 +2,7 @@ from typing import Dict
 from backend.app.models import Operative
 from backend.nexus.core.apps.base import NexusApp
 from backend.nexus.core.missions.ep1 import Ep1BootMission
+from backend.nexus.core.missions.ep2 import Ep2CemeteryMission
 # Import other missions as needed
 
 class StoryModeApp(NexusApp):
@@ -35,8 +36,9 @@ class StoryModeApp(NexusApp):
                         "------------------",
                         "Available Narratives:",
                         "[1] Protocolo de Inicialização (ep1_boot)",
+                        "[2] Cemitério de Plataformas (ep2_cemetery)",
                         "",
-                        "Type 'load ep1' to start."
+                        "Type 'load ep1' or 'load ep2' to start."
                     ],
                     "phase_update": "APP_START"
                 }
@@ -44,6 +46,8 @@ class StoryModeApp(NexusApp):
                  # Try to load others if registry needed
                  if active_mission_id == "ep1_boot":
                       self.active_mission_context = Ep1BootMission()
+                 elif active_mission_id == "ep2_cemetery":
+                      self.active_mission_context = Ep2CemeteryMission()
         
         if self.active_mission_context:
             intro = self.active_mission_context.get_intro_text()
@@ -71,19 +75,25 @@ class StoryModeApp(NexusApp):
         # 2. Mission Loading (Menu Logic)
         if not self.active_mission_context:
              if "load ep1" in cmd_lower or "boot" in cmd_lower: 
-                  # 'boot' trigger is tricky here if we want strict menu
                   self.active_mission_context = Ep1BootMission()
                   session_state["active_mission"] = "ep1_boot"
-                  # Persist state update happening outside in Kernel? 
-                  # Kernel persists 'session_state' (passed as operative.current_task_state) at end.
                   
                   intro = self.active_mission_context.get_intro_text()
                   return {
                       "lines": ["LOADING EPISODE 1..."] + intro,
                       "phase_update": "MISSION_START"
                   }
+             elif "load ep2" in cmd_lower:
+                  self.active_mission_context = Ep2CemeteryMission()
+                  session_state["active_mission"] = "ep2_cemetery"
+                  
+                  intro = self.active_mission_context.get_intro_text()
+                  return {
+                      "lines": ["LOADING EPISODE 2..."] + intro,
+                      "phase_update": "MISSION_START"
+                  }
              else:
-                  return {"lines": ["Unknown command. Type 'load ep1' or 'exit'."], "phase_update": None}
+                  return {"lines": ["Unknown command. Type 'load ep1', 'load ep2' or 'exit'."], "phase_update": None}
 
         # 3. Delegate to Mission Context
         # We pass the session_state direct

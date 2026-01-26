@@ -3,11 +3,13 @@ from sqlalchemy.orm import Session
 from backend.app.models import Operative
 from backend.nexus.core.apps.base import NexusApp
 from backend.nexus.core.apps.story_mode import StoryModeApp
+from backend.nexus.core.apps.compiler import CompilerApp
 import asyncio
 
 # App Registry
 INSTALLED_APPS: Dict[str, Type[NexusApp]] = {
-    "nexus_stories": StoryModeApp
+    "nexus_stories": StoryModeApp,
+    "gcc": CompilerApp
 }
 
 class NexusKernel:
@@ -135,13 +137,14 @@ class NexusKernel:
                 "phase_update": None
             }
             
-        elif cmd in ["nexus_stories", "./nexus_stories"]:
-             # LAUNCH APP
-             session_state["sys_active_app"] = "nexus_stories"
+        elif clean_cmd.replace("./", "") in INSTALLED_APPS:
+             # LAUNCH APP (GENERIC)
+             target_app_name = clean_cmd.replace("./", "")
+             session_state["sys_active_app"] = target_app_name
              
              # Instantiate
-             new_app = INSTALLED_APPS["nexus_stories"]()
-             self.app_instances[f"{operative.id}_nexus_stories"] = new_app
+             new_app = INSTALLED_APPS[target_app_name]()
+             self.app_instances[f"{operative.id}_{target_app_name}"] = new_app
              
              # Start Protocol
              start_response = new_app.on_start(operative, session_state)

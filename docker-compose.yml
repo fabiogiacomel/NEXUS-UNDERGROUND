@@ -66,6 +66,19 @@ services:
     networks:
       - nexus_net
 
+  # Compiler Service (GCC Sandbox)
+  compiler:
+    build: ./compiler_service
+    container_name: nexus_compiler
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+    networks:
+      - nexus_net
+
 volumes:
   postgres_data:
   ollama_data:

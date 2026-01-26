@@ -1,0 +1,45 @@
+{
+  "mission_id": "ep2_cemetery",
+  "title": "Ep.2: O Cemitério de Plataformas",
+  "initial_state": "start_node",
+  "states": {
+    "start_node": {
+      "text": "Você entra no Setor 7. O cheiro de silício queimado é virtual, mas real para sua mente.\n[VICTORINO]: 'Atenção, Operativo. O sistema de arquivos está criptografado. Um processo zumbi corrompeu a tabela de alocação.'\n[VICTORINO]: 'Para limpar a memória, você precisa injetar um executável que force o dump da senha de root.'\n\n[ATIVIDADE]:\n1. Use o comando 'help' no terminal principal para achar o compilador.\n2. Abra o compilador.\n3. Escreva um programa C que imprima qualquer coisa (ex: Hello World) para testar o fluxo.\n4. O sistema vai reagir ao executável e te dar a senha.\n\nQuando tiver a senha, digite-a aqui.",
+      "type": "interaction",
+      
+      "valid_inputs": {
+        "access_key_777": "success_node",
+        "senha": "hint_node"
+      },
+
+      "hidden_knowledge": [
+        {
+            "id": "code_main_concept",
+            "keywords": ["main", "void main", "int main", "função principal"],
+            "response": "[VICTORINO]: A função 'main' é o ponto de entrada. Sem ela, o compilador não sabe por onde começar. É como o Big Bang do seu programa.",
+            "reward_xp": 50
+        },
+        {
+            "id": "code_include_stdio",
+            "keywords": ["include", "stdio", "biblioteca", "lib"],
+            "response": "[VICTORINO]: '#include <stdio.h>' é como trazer um tradutor. 'Standard Input Output'. Sem isso, o computador não sabe o que é 'printf' (falar) nem 'scanf' (ouvir).",
+            "reward_xp": 30
+        }
+      ],
+
+      "fallback_response": "Acesso Negado. O sistema espera a Chave de Acesso (Obtada via GCC) ou uma pergunta técnica sobre código."
+    },
+    "hint_node": {
+      "text": "Eu não sei a senha. O *Compilador* sabe. Vá até o GCC, compile um código simples, e veja o output do sistema.",
+      "type": "interaction",
+      "valid_inputs": {
+         "access_key_777": "success_node"
+      }
+    },
+    "success_node": {
+      "text": "SENHA ACEITA. [ACCESS_KEY_777] validada.\nO setor de memória foi purgado.\n[VICTORINO]: 'Belo trabalho. Você não só leu o sistema, você escreveu nele. Prepare-se, o próximo nível é a Rede.'",
+      "type": "end_game",
+      "next_mission": "ep3_network"
+    }
+  }
+}
