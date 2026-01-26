@@ -54,7 +54,11 @@ class NexusKernel:
              return {"lines": ["KERNEL PANIC: Ghost User."]}
 
         # Load Session State
-        session_state = operative.current_task_state or {}
+        # Load Session State
+        if operative.current_task_state is None:
+             operative.current_task_state = {}
+        
+        session_state = operative.current_task_state
         
         # 1. Determine Identity (whoami)
         clean_cmd = cmd.strip().lower()
@@ -120,7 +124,9 @@ class NexusKernel:
         """
         Native Shell Commands
         """
-        if cmd in ["help", "ajuda", "?"]:
+        clean_cmd = cmd.strip().lower()
+
+        if clean_cmd in ["help", "ajuda", "?"]:
             return {
                 "lines": [
                     "NEXUS OS v2.1 [amd64]",
@@ -152,10 +158,10 @@ class NexusKernel:
              return start_response
 
         # Global aliases
-        elif cmd in ["clear", "cls", "limpar"]:
+        elif clean_cmd in ["clear", "cls", "limpar"]:
              return {"lines": ["__CLEAR_SIGNAL__"], "phase_update": None}
              
-        elif cmd in ["whoami", "status"]:
+        elif clean_cmd in ["whoami", "status"]:
              return {
                  "lines": [
                      f"USER: {operative.nickname}",
@@ -166,7 +172,7 @@ class NexusKernel:
                  "phase_update": None
              }
              
-        elif cmd == "exit":
+        elif clean_cmd == "exit":
              return {"lines": ["LOGOUT..."], "phase_update": "LOGOUT"}
 
         # Unknown
